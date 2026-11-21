@@ -171,10 +171,6 @@ body {
     scrollbar-color: rgba(102, 192, 244, 0.72) rgba(17, 24, 34, 0.82);
 }
 
-body.main-window-page {
-    overflow-y: hidden;
-}
-
 * {
     scrollbar-width: thin;
     scrollbar-color: rgba(102, 192, 244, 0.72) rgba(17, 24, 34, 0.82);

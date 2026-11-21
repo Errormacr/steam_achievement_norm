@@ -15,7 +15,10 @@ import {
 } from './changeAccount.helpers';
 import UserAvatar from '../components/UserAvatar';
 
-export default function ChangeAccount ({ updatePage }: Readonly<{ updatePage: () => void }>): React.JSX.Element {
+export default function ChangeAccount ({ updatePage, triggerLabel }: Readonly<{
+  updatePage: () => void;
+  triggerLabel?: string;
+}>): React.JSX.Element {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [addingAcc, setAddingAcc] = useState(false);
@@ -148,7 +151,7 @@ export default function ChangeAccount ({ updatePage }: Readonly<{ updatePage: ()
 
   return (
     <I18nextProvider i18n={i18n}>
-      <GameButton id="" additionalClass="" onClick={openModal} text={t('changeAcc')} />
+      <GameButton id="" onClick={openModal} text={triggerLabel ?? t('changeAcc')} />
       {isOpen && (
         <div className="modal">
           <div className="modal-content">

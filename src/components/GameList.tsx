@@ -4,11 +4,11 @@ import GameCard from './GameCard';
 
 interface GameListProps {
   games: GameDataRow[];
-  isLoading: boolean;
   lastElementRef: (node: Element) => void;
+  onGameOpen: () => void;
 }
 
-export function GameList ({ games, isLoading, lastElementRef }: Readonly<GameListProps>) {
+export function GameList ({ games, lastElementRef, onGameOpen }: Readonly<GameListProps>) {
   return (
     <div className="games-container">
       {games.map((game, index) => (
@@ -17,10 +17,9 @@ export function GameList ({ games, isLoading, lastElementRef }: Readonly<GameLis
           ref={index === games.length - 1 ? lastElementRef : undefined}
           style={{ width: 'fit-content', justifySelf: 'center', maxWidth: '100%' }}
         >
-          <GameCard appid={game.appid} backWindow={'Games'} />
+          <GameCard appid={game.appid} backWindow="Games" onOpen={onGameOpen} />
         </div>
       ))}
-      {isLoading && <div className="loading">Loading...</div>}
     </div>
   );
 }

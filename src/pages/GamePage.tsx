@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { I18nextProvider } from 'react-i18next';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { I18nextProvider, useTranslation } from 'react-i18next';
 import { ArrowBack } from '@mui/icons-material';
 import i18n from 'i18next';
 import { Container, Box, IconButton } from '@mui/material';
@@ -11,7 +11,9 @@ import AchievementsDisplay from '../features/AchievementsDisplay';
 import '../styles/scss/PageShell.scss';
 
 const GamePage: React.FC = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
+  const { state } = useLocation();
   const { backWindow } = useParams<{ appid: string; backWindow: string }>();
   const { game, loaded, fetchUpdatedGameData } = useGameData();
   const [tableOrBox, setTableOrBox] = useState(true);
@@ -42,7 +44,7 @@ const GamePage: React.FC = () => {
 
   const handleBack = () => {
     if (backWindow === 'main') {
-      navigate('/');
+      navigate('/', { state });
       return;
     }
 
@@ -59,6 +61,7 @@ const GamePage: React.FC = () => {
       <Container maxWidth={false} className="page-shell">
         <IconButton
           className="page-shell__back"
+          aria-label={t('Back')}
           onClick={handleBack}
         >
           <ArrowBack />

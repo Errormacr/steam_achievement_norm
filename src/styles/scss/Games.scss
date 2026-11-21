@@ -56,6 +56,16 @@
   justify-content: space-between;
 }
 
+.games-page__feedback {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: $spacing-sm;
+  padding: $spacing-xl $spacing-md;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
 .add-game-button {
     margin-right: $spacing-md;
 }

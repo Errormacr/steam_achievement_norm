@@ -90,7 +90,7 @@
 
 .main-window {
   display: flex;
-  flex-direction: row;
+  flex-direction: column;
   gap: $spacing-xl;
   padding: $spacing-lg;
   margin: 0 auto;
@@ -99,7 +99,6 @@
 }
 
 .user-profile {
-  flex: 0 0 250px;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, rgba(68, 89, 116, 0.08) 100%);
   border: 1px solid rgba(93, 122, 158, 0.24);
   border-radius: $border-radius-md;
@@ -108,9 +107,9 @@
 
   .user-info {
     display: flex;
-    flex-direction: column;
+    flex-wrap: wrap;
     align-items: center;
-    gap: $spacing-md;
+    gap: $spacing-xl;
 
     .avatar {
       width: 120px;
@@ -124,6 +123,7 @@
       font-weight: bold;
       color: var(--text-primary);
       margin: 0;
+      overflow-wrap: anywhere;
     }
 
     .stats {
@@ -151,13 +151,13 @@
     }
 
     .progress-section {
-      margin-top: $spacing-md;
+      margin-inline-start: auto;
     }
 
     .user-details {
       display: flex;
       flex-direction: column;
-      align-items: center;
+      min-width: 0;
     }
   }
 }
@@ -166,6 +166,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  text-align: center;
 
   &__title {
     margin-top: $spacing-sm;
@@ -182,36 +183,20 @@
 }
 
 .content-section {
-  display: flex;
-  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 0.44fr);
+  align-items: start;
   gap: $spacing-xl;
-  flex-wrap: nowrap;
 
-  .recent-games {
-    flex: 1 1 auto;
-    min-width: 860px;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, rgba(68, 89, 116, 0.08) 100%);
-    border: 1px solid rgba(93, 122, 158, 0.24);
-    border-radius: $border-radius-md;
-    padding: $spacing-lg;
-    box-shadow: var(--card-shadow);
-
-    h3 {
-      margin: 0 0 $spacing-md 0;
-      color: var(--text-primary);
-      font-size: 1.2rem;
-    }
-  }
-
+  .recent-games,
   .last-achievements {
-    flex: 0 0 320px;
     background: linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, rgba(68, 89, 116, 0.08) 100%);
     border: 1px solid rgba(93, 122, 158, 0.24);
     border-radius: $border-radius-md;
     padding: $spacing-lg;
     box-shadow: var(--card-shadow);
 
-    h3 {
+    h2 {
       margin: 0 0 $spacing-md 0;
       color: var(--text-primary);
       font-size: 1.2rem;
@@ -220,10 +205,82 @@
 
   .game-cards {
     display: grid;
-    grid-template-columns: repeat(2, 400px);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
     gap: $spacing-md;
     width: 100%;
     align-items: start;
-    justify-content: start;
+  }
+
+  .game-card.MuiCard-root {
+    width: 100%;
+  }
+
+  .game-card__action.MuiCardActionArea-root {
+    height: auto;
+    min-height: 230px;
+  }
+
+  .game-card__top-row {
+    flex-wrap: wrap;
+  }
+
+  .game-card__image.MuiCardMedia-root {
+    max-width: 100%;
+    height: auto;
+    aspect-ratio: 8 / 3;
+  }
+
+  .game-card__title {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+}
+
+.profile-empty {
+  padding: $spacing-xl;
+  border: 1px solid rgba(93, 122, 158, 0.24);
+  border-radius: $border-radius-md;
+  background: var(--main-background);
+
+  h1 {
+    margin: 0;
+    font-size: 1.5rem;
+  }
+
+  p {
+    color: var(--text-secondary);
+  }
+}
+
+@media (max-width: $breakpoint-lg) {
+  .user-profile .user-info {
+    gap: $spacing-lg;
+
+    .progress-section {
+      max-width: 15rem;
+    }
+  }
+
+  .content-section {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: $breakpoint-sm) {
+  .main-window,
+  .user-profile,
+  .content-section .recent-games,
+  .content-section .last-achievements {
+    padding: $spacing-md;
+  }
+
+  .user-profile .user-info {
+    flex-direction: column;
+    gap: $spacing-md;
+    text-align: center;
+
+    .progress-section {
+      margin-inline-start: 0;
+    }
   }
 }

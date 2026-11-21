@@ -15,28 +15,53 @@
     margin: 0 auto;
     width: 100%;
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
+    gap: $spacing-sm $spacing-lg;
     align-items: center;
   }
 
-  .header-left {
+  .header-nav,
+  .header-actions {
     display: flex;
-    gap: 1rem;
-  }
-
-  .header-right {
-    display: flex;
-    gap: 1rem;
+    flex-wrap: wrap;
+    gap: $spacing-xs;
     align-items: center;
   }
 
-  .header-button {
-    padding: 0.5rem 1rem;
-    font-size: 1rem;
+  .header-link,
+  .header-actions .gameButton {
+    color: var(--text-header);
+    padding: $spacing-xs $spacing-sm;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    max-height: none;
+    margin: 0;
+    border-radius: $border-radius-sm;
   }
 
-  .account-settings {
-    display: flex;
-    gap: 0.5rem;
+  .header-link {
+    text-decoration: none;
+    font-weight: 600;
+    border-bottom: 2px solid transparent;
+
+    &:hover,
+    &[aria-current] {
+      background: var(--hover-bg);
+    }
+
+    &[aria-current] {
+      border-bottom-color: var(--primary-color);
+    }
   }
-} 
+
+  .header-icon-button {
+    color: var(--text-header);
+  }
+
+  .header-link:focus-visible,
+  .header-actions button:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+  }
+}

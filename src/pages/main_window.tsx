@@ -1,121 +1,119 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { I18nextProvider, useTranslation } from 'react-i18next';
-import { toast } from 'react-toastify';
-import 'react-toastify/dist/ReactToastify.css';
+import React, { useEffect, useLayoutEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useLocation } from 'react-router-dom';
 
 import LastAchContainer from '../features/LastAchContainer';
 import CircularProgressSVG from '../components/CircularProgressSVG';
 import GameCard from '../components/GameCard';
+import ChangeAccount from './changeAccount';
 import { ApiService } from '../services/api.services';
 import { UserData } from '../types';
-
-import i18n from '../utils/translate';
 import { logger } from '../utils/logger';
 import UserAvatar from '../components/UserAvatar';
+import '../utils/translate';
 import '../styles/scss/MainWindow.scss';
 
 export default function App () {
   const { t } = useTranslation();
-  const [personalName, setPersonalName] = useState('');
-  const [AchCount, setAchCount] = useState(0);
-  const [gamesCount, setGamesCount] = useState(0);
-  const [avaUrl, setAvaUrl] = useState('');
-  const [percent, setPercent] = useState(0);
-  const [lastAvgPercentChange, setLastAvgPercentChange] = useState(0);
-  const [recentGames, setRecentGames] = useState([]);
-  const [showLastAchievements, setShowLastAchievements] = useState(false);
+  const { state } = useLocation();
+  const steamId = localStorage.getItem('steamId');
+  const [profile, setProfile] = useState<UserData | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const profileScrollY: unknown = state?.profileScrollY;
 
-  const updateUserData = useCallback(async () => {
-    const dataSteamId = localStorage.getItem('steamId');
-
-    if (!dataSteamId) {
-      return;
+  useLayoutEffect(() => {
+    if (profile && typeof profileScrollY === 'number') {
+      window.scrollTo(0, profileScrollY);
     }
-
-    try {
-      const userData = await ApiService.get<UserData>(`user/${dataSteamId}/data`);
-      setPersonalName(userData.user.nickname);
-      setAvaUrl(userData.user.avatarLarge);
-      setPercent(userData.user.percent);
-      setLastAvgPercentChange(userData.user.lastAvgPercentChange);
-      setGamesCount(userData.gameCount);
-      setAchCount(userData.achCount);
-      setRecentGames(userData.user.gameDatas);
-      // LastAchContainer renders declaratively below. Calling createRoot on the
-      // same container again on each refresh would warn and drop its state.
-      setShowLastAchievements(true);
-    } catch (e) {
-      logger.error('Error updating user data', e);
-      toast.error('Failed to update user data. Please try again.');
-    }
-  }, []);
+  }, [profile, profileScrollY]);
 
   useEffect(() => {
-    updateUserData().then();
-  }, [updateUserData]);
+    if (!steamId) return;
 
-  useEffect(() => {
-    document.body.classList.add('main-window-page');
+    let active = true;
+    ApiService.get<UserData>(`user/${steamId}/data`)
+      .then((data) => {
+        if (active) setProfile(data);
+      })
+      .catch((error) => {
+        logger.error('Error updating user data', error);
+        if (active) setLoadFailed(true);
+      });
 
     return () => {
-      document.body.classList.remove('main-window-page');
+      active = false;
     };
-  }, []);
+  }, [steamId]);
+
+  if (!steamId) {
+    return (
+      <div className="main-window">
+        <section className="profile-empty">
+          <h1>{t('Profile')}</h1>
+          <p>{t('profileChooseAccountPrompt')}</p>
+          <ChangeAccount triggerLabel={t('profileChooseAccount')} updatePage={() => window.location.reload()} />
+        </section>
+      </div>
+    );
+  }
+
+  if (!profile) {
+    return (
+      <div className="main-window">
+        <section className="profile-empty">
+          <h1>{t('Profile')}</h1>
+          <p role={loadFailed ? 'alert' : 'status'}>{t(loadFailed ? 'LoadFail' : 'loading')}</p>
+        </section>
+      </div>
+    );
+  }
+
+  const { user, achCount, gameCount } = profile;
+  const recentGames = user.gameDatas ?? [];
 
   return (
-
-      <I18nextProvider i18n={i18n}>
     <div className="main-window">
-      {personalName && (
-        <div className="user-profile">
-          <div className="user-info">
-            <UserAvatar alt={personalName} className="avatar" src={avaUrl} />
-            <div className="user-details">
-              <h2 className="nickname">{personalName}</h2>
-              <div className="stats">
-                <div className="stat-item">
-                  <span className="stat-label">{t('Ach')}:</span>
-                  <span className="stat-value">{AchCount}</span>
-                </div>
-                <div className="stat-item">
-                  <span className="stat-label">{t('Games')}:</span>
-                  <span className="stat-value">{gamesCount}</span>
-                </div>
+      <section className="user-profile">
+        <div className="user-info">
+          <UserAvatar alt={user.nickname} className="avatar" src={user.avatarLarge} />
+          <div className="user-details">
+            <h1 className="nickname">{user.nickname}</h1>
+            <div className="stats">
+              <div className="stat-item">
+                <span className="stat-label">{t('Ach')}</span>
+                <span className="stat-value">{achCount}</span>
+              </div>
+              <div className="stat-item">
+                <span className="stat-label">{t('Games')}</span>
+                <span className="stat-value">{gameCount}</span>
               </div>
             </div>
-            <div className="progress-section">
-              <div className="profile-progress">
-                <CircularProgressSVG
-                  percent={percent}
-                  size={150}
-                  strokeWidth={15}
-                />
-                <div className="profile-progress__title">
-                  {t('AveragePercent')}
-                </div>
-                <div className="profile-progress__subtitle">
-                  {t('AveragePercentChange')}: {(lastAvgPercentChange >= 0 ? '+' : '') + lastAvgPercentChange.toFixed(2)}%
-                </div>
+          </div>
+          <div className="progress-section">
+            <div className="profile-progress">
+              <CircularProgressSVG percent={user.percent} size={150} strokeWidth={15} />
+              <div className="profile-progress__title">{t('AveragePercent')}</div>
+              <div className="profile-progress__subtitle">
+                {t('AveragePercentChange')}: {(user.lastAvgPercentChange >= 0 ? '+' : '') + user.lastAvgPercentChange.toFixed(2)}%
               </div>
             </div>
           </div>
         </div>
-      )}
+      </section>
       <div className="content-section">
-        <div className="recent-games">
-          <h3>{t('RecentGames')}</h3>
+        <section className="recent-games">
+          <h2>{t('RecentGames')}</h2>
           <div className="game-cards">
             {recentGames.slice(0, 6).map((game) => (
               <GameCard key={game.appid} appid={game.appid} backWindow="main" />
             ))}
           </div>
-        </div>
-        <div className="last-achievements">
-          <h3>{t('LastAchievements')}</h3>
-          {showLastAchievements && <LastAchContainer />}
-        </div>
+        </section>
+        <section className="last-achievements">
+          <h2>{t('LastAchievements')}</h2>
+          <LastAchContainer steamId={steamId} />
+        </section>
       </div>
     </div>
-      </I18nextProvider>
   );
 }

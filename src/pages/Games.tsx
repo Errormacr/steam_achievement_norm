@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { I18nextProvider, useTranslation } from 'react-i18next';
 import { FaArrowLeft } from 'react-icons/fa';
 import i18n from 'i18next';
-import { Box, Container, IconButton, Typography } from '@mui/material';
+import { Box, Button, Container, IconButton, Typography } from '@mui/material';
 
 import AddGame from '../features/AddGame';
 import { useGamesData } from '../hooks/useGamesData';
@@ -62,7 +62,7 @@ export default function Games () {
 
   const [filters, setFilters] = useState<Filters>(savedState?.filters ?? DEFAULT_FILTERS);
 
-  const { games, isLoading, hasMore, loadMore, page, setPage } = useGamesData({
+  const { games, isLoading, hasError, hasMore, loadMore, page, retry } = useGamesData({
     orderBy: filters.selectedValue,
     desc: filters.desc,
     gameName: filters.searchQuery,
@@ -71,10 +71,13 @@ export default function Games () {
   }, { initialPage: savedState?.page });
 
   const handleFilterChange = (newFilters: Filters) => {
-    setPage(1);
+    setShouldRestoreScroll(false);
     setFilters(newFilters);
   };
 
+  const hasAccount = Boolean(localStorage.getItem('steamId'));
+  const hasFilters = Boolean(filters.searchQuery || filters.selectedTimeFilterValue || filters.selectedCompletionFilterValue);
+  const emptyMessage = hasFilters ? 'GamesNoMatches' : 'GamesLibraryEmpty';
   const infiniteScrollRef = useInfiniteScroll(loadMore, hasMore, isLoading);
 
   useEffect(() => {
@@ -108,11 +111,12 @@ export default function Games () {
 
     const savedScrollY = restoreScrollRef.current;
 
+    let timerId: ReturnType<typeof globalThis.setTimeout> | undefined;
     const restoreScroll = () => {
       globalThis.scrollTo(0, savedScrollY);
 
-      globalThis.setTimeout(() => {
-        window.scrollTo(0, savedScrollY);
+      timerId = globalThis.setTimeout(() => {
+        globalThis.scrollTo(0, savedScrollY);
         setShouldRestoreScroll(false);
       }, 150);
     };
@@ -121,6 +125,7 @@ export default function Games () {
 
     return () => {
       globalThis.cancelAnimationFrame(animationFrameId);
+      globalThis.clearTimeout(timerId);
     };
   }, [games.length, isLoading, shouldRestoreScroll]);
 
@@ -132,7 +137,7 @@ export default function Games () {
     <I18nextProvider i18n={i18n}>
       <Container maxWidth={false} className="page-shell games-page">
         <Box className="page-shell__header games-page__header">
-          <IconButton className="page-shell__back" onClick={handleGoBack} id="return">
+          <IconButton className="page-shell__back" onClick={handleGoBack} id="return" aria-label={t('Back')}>
             <FaArrowLeft />
           </IconButton>
           <Typography variant="h4" component="h1" className="page-shell__title games-page__title">
@@ -147,7 +152,32 @@ export default function Games () {
           <GameFilterBar filters={filters} onFilterChange={handleFilterChange} />
         </div>
 
-        <GameList games={games} isLoading={isLoading} lastElementRef={infiniteScrollRef} />
+        <GameList
+          games={games}
+          lastElementRef={infiniteScrollRef}
+          onGameOpen={() => saveState({ filters, page, scrollY: window.scrollY })}
+        />
+
+        {isLoading && (
+          <Box className="games-page__feedback" role="status">{t('GamesLoading')}</Box>
+        )}
+        {hasError && (
+          <Box className="games-page__feedback">
+            <Typography role="alert">{t('GamesLoadError')}</Typography>
+            <Button variant="outlined" onClick={retry}>{t('GamesRetry')}</Button>
+          </Box>
+        )}
+        {!isLoading && !hasError && games.length === 0 && (
+          <Box className="games-page__feedback">
+            <Typography role="status">{t(hasAccount ? emptyMessage : 'GamesAccountRequired')}</Typography>
+            {!hasAccount && <Button variant="outlined" onClick={handleGoBack}>{t('Profile')}</Button>}
+            {hasAccount && hasFilters && (
+              <Button variant="outlined" onClick={() => handleFilterChange(DEFAULT_FILTERS)}>
+                {t('GamesResetFilters')}
+              </Button>
+            )}
+          </Box>
+        )}
       </Container>
     </I18nextProvider>
   );

@@ -86,7 +86,7 @@ const StatsPage: React.FC = () => {
     <I18nextProvider i18n={i18n}>
       <div className="stats-page page-shell">
         <Box className="page-shell__header stats-page__header">
-          <IconButton className="page-shell__back" onClick={handleGoBack} id="return">
+          <IconButton className="page-shell__back" onClick={handleGoBack} id="return" aria-label={t('Back')}>
             <FaArrowLeft />
           </IconButton>
           <div className="stats-header-text">

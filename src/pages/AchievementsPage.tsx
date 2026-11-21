@@ -134,7 +134,7 @@ const AchPage: React.FC = () => {
     <I18nextProvider i18n={i18n}>
       <Container maxWidth={false} className="page-shell">
         <Box className="page-shell__header">
-          <IconButton onClick={handleGoBack} className="page-shell__back">
+          <IconButton onClick={handleGoBack} className="page-shell__back" aria-label={t('Back')}>
             <FaArrowLeft />
           </IconButton>
           <Typography variant="h6" className="page-shell__title">

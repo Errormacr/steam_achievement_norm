@@ -1,7 +1,6 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, matchPath, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import GameButton from './GameButton';
 import ChangeAccount from '../pages/changeAccount';
 import Settings from '../pages/Settings';
 import ChangeKey from '../features/ChangeKey';
@@ -9,50 +8,47 @@ import UpdateUserData from '../features/UpdateUserData';
 import '../styles/scss/Header.scss';
 
 const Header: React.FC = () => {
-  const navigate = useNavigate();
+  const { pathname } = useLocation();
   const { t } = useTranslation();
+  const game = matchPath('/GamePage/:appid/:backWindow', pathname);
+  const sectionPath = game ? (game.params.backWindow === 'main' ? '/' : '/Games') : pathname;
+  const sections = [
+    { label: 'Profile', to: '/', pattern: '/' },
+    { label: 'Games', to: '/Games', pattern: '/Games' },
+    { label: 'AllAch', to: '/Achievements/0/100/undefined/main/undefined', pattern: '/Achievements/*' },
+    { label: 'GameStats', to: '/Stats/undefined', pattern: '/Stats/*' }
+  ];
 
   const handleRerender = () => {
     globalThis.location.reload();
   };
 
   return (
-    <div className="header">
+    <header className="header">
       <div className="header-content">
-        <div className="header-left">
-          <GameButton
-              id=""
-              additionalClass="header-button"
-              onClick={() => navigate('/')}
-              text={t('Profile')}
-          />
-          <GameButton
-            id=""
-            additionalClass="header-button"
-            onClick={() => navigate('/Games')}
-            text={t('Games')}
-          />
-          <GameButton
-            id=""
-            additionalClass="header-button"
-            onClick={() => navigate('/Achievements/0/100/undefined/main/undefined')}
-            text={t('AllAch')}
-          />
-           <GameButton
-            id=""
-            additionalClass="header-button"
-            onClick={() => navigate('/Stats/undefined')}
-            text={t('GameStats')}
-          />
-            <ChangeAccount updatePage={handleRerender} />
-            <ChangeKey />
-        </div>
-        <div className="header-right">
-            <UpdateUserData key="updateUserData" rerender={handleRerender} />
+        <nav className="header-nav">
+          {sections.map(({ label, to, pattern }) => {
+            const isCurrent = Boolean(matchPath(pattern, sectionPath));
+            return (
+              <Link
+                key={label}
+                className="header-link"
+                to={to}
+                aria-current={isCurrent ? (pathname === to ? 'page' : 'location') : undefined}
+              >
+                {t(label)}
+              </Link>
+            );
+          })}
+        </nav>
+        <div className="header-actions">
+          <ChangeAccount updatePage={handleRerender} />
+          <ChangeKey />
+          <UpdateUserData rerender={handleRerender} />
           <Settings />
         </div>
       </div>
-    </div>
+    </header>
   );
 };
 

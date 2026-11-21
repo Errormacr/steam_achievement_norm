@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { I18nextProvider } from 'react-i18next';
+import { useTranslation } from 'react-i18next';
+import { IconButton } from '@mui/material';
 import { FaGear } from 'react-icons/fa6';
-import i18n from 'i18next';
 
 import SettingsWin from '../features/SettingsWin';
 
 export default function Settings () {
+  const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
 
   const openModal = () => {
@@ -17,9 +18,11 @@ export default function Settings () {
   };
 
   return (
-    <I18nextProvider i18n={i18n}>
-      <FaGear onClick={openModal} className="button-icon" />
-      {isOpen && <SettingsWin isOpen={isOpen} onClose={closeModal} />}
-    </I18nextProvider>
+    <>
+      <IconButton className="header-icon-button" aria-label={t('Settings')} aria-haspopup="dialog" onClick={openModal}>
+        <FaGear aria-hidden="true" />
+      </IconButton>
+      <SettingsWin isOpen={isOpen} onClose={closeModal} />
+    </>
   );
 }

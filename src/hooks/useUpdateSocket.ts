@@ -19,14 +19,14 @@ export function useUpdateSocket (rerender: () => void) {
   const [isError, setIsError] = useState(false);
 
   const startUpdate = useCallback(async (type: string) => {
-    if (socket) {
+    const steamId = localStorage.getItem('steamId');
+    if (socket && steamId) {
       setIsUpdating(true);
       setIsError(false);
       setUpdateErrors([]);
       setGameCount(null);
       setFinishedGameCount(0);
       setUpdatedGames([]);
-      const steamId = localStorage.getItem('steamId');
       const language = i18n.language;
       const data = { steamId, language };
 
@@ -125,7 +125,7 @@ export function useUpdateSocket (rerender: () => void) {
 
   useEffect(() => {
     const updated = sessionStorage.getItem('updated');
-    if (!updated && isConnected) {
+    if (!updated && isConnected && localStorage.getItem('steamId')) {
       sessionStorage.setItem('updated', 'true');
       startUpdate('recent');
     }

@@ -21,13 +21,7 @@ interface UseGamesDataOptions {
 
 export function useGamesData (filters: GamesDataFilters, options?: UseGamesDataOptions) {
   const { orderBy, desc, gameName, playtime, selectedCompletionFilterValue } = filters;
-  const initialPageRef = useRef(Math.max(options?.initialPage ?? 1, 1));
-  const hasInitializedRef = useRef(false);
-  const skipNextPageLoadRef = useRef(false);
-  const [games, setGames] = useState<GameDataRow[]>([]);
-  const [page, setPage] = useState(initialPageRef.current);
-  const [isLoading, setIsLoading] = useState(false);
-  const [hasMore, setHasMore] = useState(true);
+  const steamId = localStorage.getItem('steamId');
 
   const fetchGamesPage = useCallback(async (pageToLoad: number) => {
     const queryParams = new URLSearchParams({
@@ -56,65 +50,81 @@ export function useGamesData (filters: GamesDataFilters, options?: UseGamesDataO
       queryParams.append('playtime', playtime);
     }
 
-    const dataSteamId = localStorage.getItem('steamId');
     return await ApiService.get<Pagination<GameDataRow>>(
-      `user/${dataSteamId}/games?${queryParams.toString()}`
+      `user/${steamId}/games?${queryParams.toString()}`
     );
-  }, [orderBy, desc, gameName, playtime, selectedCompletionFilterValue]);
+  }, [orderBy, desc, gameName, playtime, selectedCompletionFilterValue, steamId]);
 
-  const loadGames = useCallback(async (reset = false, targetPage = page) => {
-    setIsLoading(true);
+  const [request, setRequest] = useState(() => ({
+    query: fetchGamesPage,
+    page: Math.max(options?.initialPage ?? 1, 1)
+  }));
+  const [retryCount, setRetryCount] = useState(0);
+  const [result, setResult] = useState<{
+    query: typeof fetchGamesPage;
+    page: number;
+    retryCount: number;
+    error: boolean;
+    games: GameDataRow[];
+    hasMore: boolean;
+  }>();
+  const loadedPagesRef = useRef<{
+    query: typeof fetchGamesPage;
+    page: number;
+    games: GameDataRow[];
+  }>();
+  const page = request.query === fetchGamesPage ? request.page : 1;
+  const currentResult = result?.query === fetchGamesPage ? result : undefined;
+  const isSettled = currentResult?.page === page && currentResult.retryCount === retryCount;
+  const isLoading = Boolean(steamId) && !isSettled;
+  const hasError = Boolean(isSettled && currentResult?.error);
+  const hasMore = Boolean(isSettled && !hasError && currentResult?.hasMore);
 
-    if (reset) {
-      const pagesToLoad = Array.from({ length: targetPage }, (_, index) => index + 1);
-      const loadedPages = await Promise.all(
-        pagesToLoad.map(async (pageNumber) => await fetchGamesPage(pageNumber))
-      );
-      const rows = loadedPages.flatMap((loadedPage) => loadedPage.rows);
+  useEffect(() => {
+    if (!steamId) return;
+
+    let ignore = false;
+    const previous = loadedPagesRef.current?.query === fetchGamesPage
+      ? loadedPagesRef.current
+      : undefined;
+    const firstPage = (previous?.page ?? 0) + 1;
+    const pagesToLoad = Array.from({ length: page - firstPage + 1 }, (_, index) => firstPage + index);
+    const requestResult = { query: fetchGamesPage, page, retryCount };
+
+    Promise.all(pagesToLoad.map(fetchGamesPage)).then((loadedPages) => {
+      if (ignore) return;
+
+      const games = [...(previous?.games ?? []), ...loadedPages.flatMap(({ rows }) => rows)];
       const lastPage = loadedPages.at(-1);
+      loadedPagesRef.current = { query: fetchGamesPage, page, games };
+      setResult({
+        ...requestResult,
+        games,
+        hasMore: lastPage?.rows.length === PAGE_SIZE && page < (lastPage.pages ?? Infinity),
+        error: false
+      });
+    }).catch(() => {
+      if (ignore) return;
 
-      setHasMore((lastPage?.rows.length ?? 0) === PAGE_SIZE);
-      setGames(rows);
-      setIsLoading(false);
-      return;
+      setResult({ ...requestResult, error: true, hasMore: false, games: previous?.games ?? [] });
+    });
+
+    return () => { ignore = true; };
+  }, [fetchGamesPage, page, retryCount, steamId]);
+
+  const loadMore = useCallback(() => {
+    if (hasMore) {
+      setRequest({ query: fetchGamesPage, page: page + 1 });
     }
+  }, [fetchGamesPage, hasMore, page]);
 
-    const achData = await fetchGamesPage(targetPage);
-
-    // A short page means the end of the list; a full one may have more.
-    setHasMore(achData.rows.length === PAGE_SIZE);
-    setGames((prev) => [...prev, ...achData.rows]);
-    setIsLoading(false);
-  }, [fetchGamesPage, page]);
-
-  useEffect(() => {
-    const nextPage = hasInitializedRef.current ? 1 : initialPageRef.current;
-
-    hasInitializedRef.current = true;
-    initialPageRef.current = 1;
-    skipNextPageLoadRef.current = nextPage > 1;
-    setGames([]);
-    setHasMore(true);
-    setPage(nextPage);
-    loadGames(true, nextPage);
-  }, [orderBy, desc, gameName, playtime, selectedCompletionFilterValue]);
-
-  const loadMore = () => {
-    if (hasMore && !isLoading) {
-      setPage((p) => p + 1);
-    }
+  return {
+    games: currentResult?.games ?? [],
+    isLoading,
+    hasError,
+    hasMore,
+    loadMore,
+    retry: () => setRetryCount((count) => count + 1),
+    page
   };
-
-  useEffect(() => {
-    if (page > 1) {
-      if (skipNextPageLoadRef.current) {
-        skipNextPageLoadRef.current = false;
-        return;
-      }
-
-      loadGames(false, page);
-    }
-  }, [page, loadGames]);
-
-  return { games, isLoading, hasMore, loadMore, page, setPage };
 }

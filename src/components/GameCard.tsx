@@ -37,7 +37,7 @@ const buildCapsuleImageUrl = (appid: number, capsuleUrl?: string | null): string
     : `${STORE_ASSETS_CDN}${capsuleUrl}`;
 };
 
-const GameCard: React.FC<GamePageProps> = ({ appid, backWindow }) => {
+const GameCard: React.FC<GamePageProps & { onOpen?: () => void }> = ({ appid, backWindow, onOpen }) => {
   const navigate = useNavigate();
   const { t } = useTranslation();
   const cardRef = useRef<HTMLDivElement>(null);
@@ -53,7 +53,10 @@ const GameCard: React.FC<GamePageProps> = ({ appid, backWindow }) => {
   const [isProgressBarAnimated, setIsProgressBarAnimated] = useState(false);
 
   const logging = (currentAppid: number, currentBackWindow: string) => {
-    navigate(`/GamePage/${currentAppid}/${currentBackWindow}`);
+    onOpen?.();
+    navigate(`/GamePage/${currentAppid}/${currentBackWindow}`, {
+      state: currentBackWindow === 'main' ? { profileScrollY: window.scrollY } : undefined
+    });
   };
 
   const updateGame = useCallback(async () => {
