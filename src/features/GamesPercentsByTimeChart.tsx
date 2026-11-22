@@ -1,179 +1,126 @@
-import React, { useEffect, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ResponsiveLine } from '@nivo/line';
 import { useTranslation } from 'react-i18next';
 import { useModal } from '../hooks/useModal';
-import '../styles/scss/Modal.scss';
-import '../styles/scss/_date-input.scss';
 import { useGamesPercentsByTime } from '../hooks/useGamesPercentsByTime';
-import { DateRangeControls } from './DateRangeControls';
+import { DateRangeControls, getDateRange } from './DateRangeControls';
 import { GameSelectionModal } from './GameSelectionModal';
-import GameButton from '../components/GameButton';
 import '../styles/scss/DashboardWidgets.scss';
 
+const selectionKey = 'selectedGamesForPercentsChart';
+const colors = ['var(--ui-accent)', 'var(--ui-success)', '#bda9f9', '#ffd28a', '#ff9e9e', '#b5e490'];
+
+function readSelection(): string[] | null {
+  try {
+    const stored = localStorage.getItem(selectionKey);
+    if (stored === null) return null;
+    const values: unknown = JSON.parse(stored);
+    return Array.isArray(values) ? values.filter((name): name is string => typeof name === 'string') : null;
+  } catch {
+    return null;
+  }
+}
+
 const GamesPercentsByTimeChart: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { isOpen, openModal, closeModal } = useModal();
-
-  const [startDate, setStartDate] = useState(() => {
-    const d = new Date();
-    d.setMonth(d.getMonth() - 1);
-    return d.toISOString().split('T')[0];
+  const [dates, setDates] = useState(() => getDateRange('month'));
+  const { startDate, endDate } = dates;
+  const { data, allGames, isLoading, error } = useGamesPercentsByTime(startDate, endDate);
+  const [selection, setSelection] = useState(readSelection);
+  const selectedGames = useMemo(() => selection ?? allGames.slice(0, 5), [allGames, selection]);
+  const series = selectedGames.flatMap((name, index) => {
+    const game = data.find(item => item.id === name);
+    return game ? [{ ...game, color: colors[index % colors.length] }] : [];
   });
-  const [endDate, setEndDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const datesInSeries = series[0]?.data ?? [];
+  const stride = Math.max(1, Math.ceil(datesInSeries.length / 7));
+  const ticks = datesInSeries.filter((_, index) => index % stride === 0).map(point => point.x);
+  const dateFormatter = new Intl.DateTimeFormat(i18n.language === 'russian' ? 'ru' : 'en', {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC'
+  });
+  const formatDate = (value: string | number | Date) => {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? String(value) : dateFormatter.format(date);
+  };
 
-  const { data, allGames, isLoading } = useGamesPercentsByTime(startDate, endDate);
-
-  const [selectedGames, setSelectedGames] = useState<string[]>([]);
-
-  useEffect(() => {
-    const savedSelectionJSON = localStorage.getItem('selectedGamesForPercentsChart');
-    if (savedSelectionJSON) {
-      const savedSelection = JSON.parse(savedSelectionJSON);
-      const validSelection = savedSelection.filter((g: string) => allGames.includes(g));
-      setSelectedGames(validSelection);
-      // Auto-select some games if the saved selection is empty but there is data
-      if (validSelection.length === 0 && allGames.length > 0) {
-        setSelectedGames(allGames.slice(0, Math.min(5, allGames.length)));
-      }
-    } else if (allGames.length > 0) {
-      // Default selection for first-time users
-      setSelectedGames(allGames.slice(0, Math.min(5, allGames.length)));
-    }
-  }, [allGames]);
-
-  useEffect(() => {
-    localStorage.setItem('selectedGamesForPercentsChart', JSON.stringify(selectedGames));
-  }, [selectedGames]);
-
-  const filteredData = data.filter(series => selectedGames.includes(series.id as string));
+  const applySelection = (names: string[]) => {
+    setSelection(names);
+    localStorage.setItem(selectionKey, JSON.stringify(names));
+  };
 
   return (
-    <div className="chart-shell chart-shell--fixed-height">
-      <GameButton onClick={openModal} id={'select-games'} text={t('selectGames')} />
+    <div className="chart-shell">
+      <div className="chart-shell__actions">
+        <button
+          type="button"
+          className="stats-control stats-control--accent"
+          onClick={openModal}
+          id="select-games"
+          aria-haspopup="dialog"
+        >
+          {t('selectGames')}
+        </button>
+      </div>
       <DateRangeControls
         startDate={startDate}
         endDate={endDate}
-        onStartDateChange={setStartDate}
-        onEndDateChange={setEndDate}
+        onStartDateChange={value => setDates(previous => ({ ...previous, startDate: value }))}
+        onEndDateChange={value => setDates(previous => ({ ...previous, endDate: value }))}
       />
-
       <GameSelectionModal
         isOpen={isOpen}
         onClose={closeModal}
         allGames={allGames}
         selectedGames={selectedGames}
-        onApply={setSelectedGames}
+        onApply={applySelection}
       />
 
-      {isLoading && <div className="chart-state">{t('loading')}...</div>}
-
-      {!isLoading && filteredData.length > 0
-        ? (
-        <ResponsiveLine
-          data={filteredData}
-          curve="monotoneX"
-          margin={{ top: 35, right: 110, bottom: 115, left: 60 }}
-          xScale={{ type: 'point' }}
-          yScale={{
-            type: 'linear',
-            min: 0,
-            max: 100,
-            stacked: false,
-            reverse: false
-          }}
-          yFormat=" >-.2f"
-          axisTop={null}
-          axisRight={null}
-          axisBottom={{
-            tickSize: 5,
-            tickPadding: 5,
-            tickRotation: 0,
-            legend: t('date'),
-            legendOffset: 46,
-            legendPosition: 'middle'
-          }}
-          axisLeft={{
-            tickSize: 5,
-            tickPadding: 5,
-            tickRotation: 0,
-            legend: t('percent'),
-            legendOffset: -40,
-            legendPosition: 'middle'
-          }}
-          enableGridX={false}
-          enableGridY={false}
-          pointSize={4}
-          pointColor={{ theme: 'background' }}
-          pointBorderWidth={2}
-          pointBorderColor={{ from: 'serieColor' }}
-          pointLabelYOffset={-12}
-          useMesh={true}
-          enableSlices="x"
-          legends={[
-            {
-              anchor: 'bottom-right',
-              direction: 'column',
-              justify: false,
-              translateX: 120,
-              translateY: 0,
-              itemsSpacing: 2,
-              itemWidth: 100,
-              itemHeight: 20,
-              itemDirection: 'left-to-right',
-              itemOpacity: 0.85,
-              symbolSize: 12,
-              symbolShape: 'circle',
-              effects: [
-                {
-                  on: 'hover',
-                  style: {
-                    itemOpacity: 1
-                  }
-                }
-              ]
-            }
-          ]}
-          theme={{
-            text: { color: 'var(--text-primary)' },
-            axis: {
-              domain: {
-                line: {
-                  stroke: 'var(--text-primary)'
-                }
-              },
-              ticks: {
-                line: {
-                  stroke: 'var(--text-primary)',
-                  strokeWidth: 1
-                },
-                text: {
-                  fill: 'var(--text-primary)'
-                }
-              },
-              legend: {
-                text: {
-                  fill: 'var(--text-primary)'
-                }
-              }
-            },
-            legends: {
-              text: {
-                fill: 'var(--text-primary)'
-              }
-            },
-            tooltip: {
-              container: {
-                background: 'var(--bg-secondary)',
-                color: 'var(--text-primary)'
-              }
-            }
-          }}
-        />
-          )
-        : (
-            !isLoading && <div className="chart-state">{t('noGamesSelected')}</div>
-          )}
-
+      {isLoading && <div className="chart-state" role="status">{t('loading')}…</div>}
+      {!isLoading && error && <div className="chart-state" role="alert">{t('LoadFail')}</div>}
+      {!isLoading && !error && !series.length && (
+        <div className="chart-state" role="status">{t('noGamesSelected')}</div>
+      )}
+      {!isLoading && !error && series.length > 0 && (
+        <div className="progress-chart">
+          <div className="progress-chart__plot">
+            <ResponsiveLine
+              data={series}
+              colors={series.map(game => game.color)}
+              curve="monotoneX"
+              margin={{ top: 12, right: 26, bottom: 52, left: 56 }}
+              xScale={{ type: 'point' }}
+              yScale={{ type: 'linear', min: 0, max: 100 }}
+              xFormat={formatDate}
+              yFormat={value => `${Number(value).toFixed(2)}%`}
+              axisBottom={{ tickValues: ticks, tickSize: 0, tickPadding: 9, format: formatDate, legend: t('date'), legendOffset: 38, legendPosition: 'middle' }}
+              axisLeft={{ tickValues: [0, 25, 50, 75, 100], tickSize: 0, tickPadding: 8, format: value => `${value}%`, legend: t('percent'), legendOffset: -44, legendPosition: 'middle' }}
+              enableGridX={false}
+              gridYValues={[0, 25, 50, 75, 100]}
+              lineWidth={2.5}
+              pointSize={5}
+              pointColor={{ from: 'serieColor' }}
+              enableSlices="x"
+              theme={{
+                text: { fill: 'var(--ui-muted)', fontSize: 12 },
+                axis: { legend: { text: { fill: 'var(--ui-muted)' } } },
+                grid: { line: { stroke: 'var(--ui-line)' } },
+                tooltip: { container: { background: 'var(--ui-raised)', color: 'var(--ui-fg)' } }
+              }}
+            />
+          </div>
+          <ul className="progress-chart__legend">
+            {series.map(game => (
+              <li key={game.id}>
+                <span className="progress-chart__swatch" style={{ backgroundColor: game.color }} />
+                {game.id}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   );
 };

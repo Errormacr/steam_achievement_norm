@@ -13,6 +13,7 @@ type ButtonProps = {
 const GameButton: React.FC<ButtonProps> = ({ onClick, additionalClass, id, text, title, style }) => {
   return (
     <button
+      type="button"
       className={`gameButton ${additionalClass || ''}`}
       id={id}
       onClick={onClick}

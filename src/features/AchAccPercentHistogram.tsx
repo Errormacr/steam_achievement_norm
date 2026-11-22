@@ -27,6 +27,7 @@ const AchAccPercentHistogram : React.FC = () => {
                 }}
                 data={data}
                 yLabel={t('percent')}
+                percent
                 />
 
   );

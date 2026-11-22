@@ -1,5 +1,7 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { AchievmentsFromView } from '../types';
+import { getAchievementDate } from '../utils/achievementDate';
 import AchievementFallbackIcon from './AchievementFallbackIcon';
 import { useImageFallback } from '../hooks/useImageFallback';
 
@@ -18,11 +20,10 @@ const getImgClass = (percent: number): string => {
 };
 
 export const AchievementRow: React.FC<AchievementRowProps> = ({ achievement, isLast, lastElementRef }) => {
-  const rowClass = achievement.percent <= 5 ? 'rare1' : '';
+  const { i18n } = useTranslation();
   const imgClass = getImgClass(achievement.percent);
-  const formattedDate = achievement.unlockedDate
-    ? new Date(achievement.unlockedDate).toLocaleString()
-    : '';
+  const date = getAchievementDate(achievement.unlocked, achievement.unlockedDate, i18n.language);
+  const percent = achievement.percent.toLocaleString(i18n.language === 'russian' ? 'ru' : 'en', { maximumFractionDigits: 2 });
 
   const icon = achievement.unlocked ? achievement.icon : achievement.grayIcon;
   // Falls back not only when the URL is missing, but also when Steam's CDN
@@ -34,15 +35,14 @@ export const AchievementRow: React.FC<AchievementRowProps> = ({ achievement, isL
   const title = [
     achievement.displayName,
     achievement.description,
-    `${achievement.percent.toFixed(2)}%`,
-    formattedDate,
+    `${percent}%`,
+    date?.detail,
   ]
     .filter(Boolean)
     .join('\n');
 
   return (
         <tr
-            className={rowClass}
             ref={isLast ? lastElementRef : undefined}
         >
             <td>
@@ -63,10 +63,13 @@ export const AchievementRow: React.FC<AchievementRowProps> = ({ achievement, isL
                 />
               )}
             </td>
-            <td>{achievement.displayName}</td>
-            <td>{achievement.description}</td>
-            <td>{achievement.percent.toFixed(2)}%</td>
-            <td>{formattedDate}</td>
+            <td>
+              <strong>{achievement.displayName}</strong>
+              {achievement.game?.gamename && <span className="achievement-table__game">{achievement.game.gamename}</span>}
+            </td>
+            <td>{achievement.description || '—'}</td>
+            <td className="achievement-table__percent">{percent}%</td>
+            <td>{date ? <time dateTime={date.iso} title={date.detail}>{date.label}</time> : '—'}</td>
         </tr>
   );
 };

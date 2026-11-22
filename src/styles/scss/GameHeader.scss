@@ -1,51 +1,85 @@
-@use './variables' as *;
-
-.game-header {
+.game-header.MuiCard-root {
+  position: relative;
+  isolation: isolate;
   display: flex;
-  justify-content: center;
-  width: 100%;
-  margin-bottom: $spacing-lg;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 190px;
+  padding: clamp(16px, 2.2vw, 28px);
+  margin-bottom: 20px;
+  overflow: hidden;
+  color: var(--ui-fg);
+  background: linear-gradient(115deg, var(--ui-raised), var(--ui-nav));
+  border: 1px solid var(--ui-line);
+  border-radius: 12px;
+  box-shadow: none;
 
-  &__title {
-    color: var(--text-primary);
-    font-weight: 700;
+  &:has(.game-header__image:not([hidden]))::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(90deg, rgb(14 20 27 / 94%), rgb(14 20 27 / 42%) 65%, rgb(14 20 27 / 15%));
+    pointer-events: none;
   }
 
-  &__card.MuiCard-root {
-    width: fit-content;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, rgba(68, 89, 116, 0.12) 100%);
-    border: 1px solid rgba(93, 122, 158, 0.35);
-    color: var(--text-primary);
-    box-shadow: var(--card-shadow);
-    border-radius: $border-radius-lg;
-    overflow: hidden;
-  }
-
-  &__image.MuiCardMedia-root {
+  .game-header__image {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: min(80%, 900px);
+    height: 100%;
     object-fit: cover;
-    display: block;
+    object-position: center;
+    z-index: -2;
+
+    &[hidden] { display: none; }
   }
 
-  &__stats.MuiGrid-root {
+  .game-header__copy {
+    min-width: 0;
+    overflow-wrap: anywhere;
+
+    p { margin: 8px 0 0; color: var(--ui-muted); }
+  }
+
+  .game-header__title.MuiTypography-root {
+    font-size: clamp(2rem, 5vw, 3.75rem);
+    font-weight: 700;
+    line-height: 1.1;
+  }
+
+  .game-header__stats {
     display: flex;
-    flex-direction: column;
+    flex: 0 0 auto;
     align-items: center;
-    justify-content: center;
-    padding: $spacing-lg;
-    min-width: 210px;
-    gap: $spacing-sm;
+    gap: 16px;
+    padding: 16px;
+    border: 1px solid var(--ui-line);
+    border-radius: 12px;
+    background: var(--ui-nav);
   }
 
-  &__subtitle {
-    color: var(--text-secondary);
+  .game-header__subtitle {
+    display: block;
+    max-width: 130px;
+    color: var(--ui-muted);
+    font-size: 0.875rem;
   }
 
-  &__counter {
-    margin-top: $spacing-sm;
-    padding: $spacing-sm $spacing-md;
-    border: 1px solid rgba(93, 122, 158, 0.45);
-    border-radius: $border-radius-md;
-    background: rgba(68, 89, 116, 0.12);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  .game-header__counter {
+    display: block;
+    margin-top: 5px;
+    font-size: 1.375rem;
+  }
+}
+
+@media (max-width: 575px) {
+  .game-header.MuiCard-root {
+    align-items: flex-start;
+    flex-direction: column;
+
+    .game-header__image { width: 100%; }
+    .game-header__stats { flex: 0 1 auto; max-width: 100%; }
   }
 }

@@ -8,6 +8,7 @@ import { ApiService } from '../services/api.services';
 const LastAchContainer: React.FC<{ steamId: string }> = ({ steamId }) => {
   const { t, i18n } = useTranslation();
   const language = i18n.language;
+  const locale = language === 'russian' ? 'ru' : 'en';
   const [allAch, setAllAch] = useState<AchievmentsFromView[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
 
@@ -40,20 +41,28 @@ const LastAchContainer: React.FC<{ steamId: string }> = ({ steamId }) => {
   if (!allAch.length) return <p>{t('noAchievements')}</p>;
 
   return (
-    <div className="last_ach_container">
+    <ul className="last_ach_container">
       {allAch.map((ach) => (
-        <AchievementImage
-          key={`${ach.appid}-${ach.name}`}
-          icon={ach.icon}
-          displayName={ach.displayName}
-          description={ach.description}
-          percent={ach.percent}
-          unlockedDate={ach.unlockedDate ? new Date(ach.unlockedDate) : null}
-          gameName={ach.game?.gamename}
-          keyboardDetails
-        />
+        <li className="profile-achievement" key={`${ach.appid}-${ach.name}`}>
+          <AchievementImage
+            icon={ach.icon}
+            displayName={ach.displayName}
+            description={ach.description}
+            percent={ach.percent}
+            unlockedDate={ach.unlockedDate ? new Date(ach.unlockedDate) : null}
+            gameName={ach.game?.gamename}
+            keyboardDetails
+          />
+          <div className="profile-achievement__label">
+            <span>{ach.displayName}</span>
+            {ach.game?.gamename && <small>{ach.game.gamename}</small>}
+          </div>
+          <span className="profile-achievement__rarity">
+            {ach.percent.toLocaleString(locale, { maximumFractionDigits: 2 })}%
+          </span>
+        </li>
       ))}
-    </div>
+    </ul>
   );
 };
 

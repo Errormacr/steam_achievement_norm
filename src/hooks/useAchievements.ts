@@ -1,16 +1,16 @@
 import { useEffect, useReducer } from 'react';
-import i18n from 'i18next';
+import { useTranslation } from 'react-i18next';
 import { ApiService } from '../services/api.services';
 import { Pagination, AchievmentsFromView } from '../types';
 import { AchievementFiltersState } from './useAchievementFilters';
 import { useDebounce } from './useDebounce';
 import { logger } from '../utils/logger';
-const PAGE_SIZE = 100;
 
 interface BuildParams {
   filters: AchievementFiltersState;
   page: number;
   pageSize: number;
+  language: string;
   appid?: number;
   all?: boolean;
   unlocked?: -1 | 0 | 1;
@@ -66,7 +66,7 @@ const buildAchievementParams = (params: BuildParams) => {
   const queryObj: Record<string, string> = {
     orderBy: params.filters.selectedValue || 'unlockedDate',
     desc: Number(params.filters.desc).toString(),
-    language: i18n.language,
+    language: params.language,
     page: params.page.toString(),
     pageSize: params.pageSize.toString()
   };
@@ -77,51 +77,52 @@ const buildAchievementParams = (params: BuildParams) => {
 };
 
 interface AchievementsState {
+  requestKey: string;
   ach: AchievmentsFromView[];
   page: number;
   isLoading: boolean;
   hasMore: boolean;
+  failed: boolean;
   newAchievements: number[];
 }
 
 type AchievementsAction =
-  | { type: 'SET_PAGE'; payload: number }
-  | { type: 'FETCH_START' }
-  | { type: 'FETCH_SUCCESS'; payload: { rows: AchievmentsFromView[]; reset: boolean } }
+  | { type: 'SET_PAGE'; update: (page: number) => number }
+  | { type: 'FETCH_START'; requestKey: string }
+  | { type: 'FETCH_SUCCESS'; rows: AchievmentsFromView[]; reset: boolean; hasMore: boolean }
   | { type: 'FETCH_ERROR' };
 
 const initialState: AchievementsState = {
+  requestKey: '',
   ach: [],
   page: 1,
   isLoading: false,
-  hasMore: true,
+  hasMore: false,
+  failed: false,
   newAchievements: []
 };
 
 const achievementsReducer = (state: AchievementsState, action: AchievementsAction): AchievementsState => {
   switch (action.type) {
     case 'SET_PAGE':
-      return { ...state, page: action.payload };
+      return { ...state, page: action.update(state.page) };
     case 'FETCH_START':
-      return { ...state, isLoading: true };
+      return state.requestKey === action.requestKey
+        ? { ...state, isLoading: true, failed: false }
+        : { ...initialState, requestKey: action.requestKey, isLoading: true };
     case 'FETCH_SUCCESS': {
-      const { rows, reset } = action.payload;
-      const newAch = reset ? rows : [...state.ach, ...rows];
-      const newAchievements = reset
-        ? rows.map((_, index) => index)
-        : rows.map((_, index) => state.ach.length + index);
+      const { rows, reset, hasMore } = action;
+      const offset = reset ? 0 : state.ach.length;
       return {
         ...state,
         isLoading: false,
-        ach: newAch,
-        newAchievements,
-        hasMore: rows.length === PAGE_SIZE
+        ach: reset ? rows : [...state.ach, ...rows],
+        newAchievements: rows.map((_, index) => offset + index),
+        hasMore
       };
     }
     case 'FETCH_ERROR':
-      return { ...state, isLoading: false, hasMore: false };
-    default:
-      return state;
+      return { ...state, isLoading: false, hasMore: false, failed: true };
   }
 };
 
@@ -134,42 +135,50 @@ export const useAchievements = (
     minPercent?: number;
     maxPercent?: number;
     date?: string;
-  }
+  },
+  pageSize = 100
 ) => {
   const [state, dispatch] = useReducer(achievementsReducer, initialState);
-  const { page } = state;
+  const { i18n } = useTranslation();
   const debouncedFilters = useDebounce(filters, 500);
-  const { appid, all, unlocked, minPercent, maxPercent, date } = props;
+  const steamId = localStorage.getItem('steamId');
+  const firstPage = buildAchievementParams({
+    filters: debouncedFilters,
+    page: 1,
+    pageSize,
+    language: i18n.language,
+    ...props
+  }).toString();
+  const requestKey = `${steamId}:${firstPage}`;
+  const isCurrentRequest = state.requestKey === requestKey;
+  const page = isCurrentRequest ? state.page : 1;
 
-  // Reset pagination when any filter source changes.
   useEffect(() => {
-    dispatch({ type: 'SET_PAGE', payload: 1 });
-  }, [debouncedFilters, appid, all, unlocked, minPercent, maxPercent, date]);
+    if (!steamId) return;
+    let active = true;
+    dispatch({ type: 'FETCH_START', requestKey });
+    const query = new URLSearchParams(firstPage);
+    query.set('page', String(page));
 
-  // Refetch when filters, route params, or pagination change.
-  useEffect(() => {
     const fetch = async () => {
-      dispatch({ type: 'FETCH_START' });
-      const isReset = page === 1;
       try {
-        const queryParams = buildAchievementParams({ filters: debouncedFilters, page, pageSize: PAGE_SIZE, ...props });
-        const dataSteamId = localStorage.getItem('steamId');
-        const response = await ApiService.get<Pagination<AchievmentsFromView>>(
-          `user/${dataSteamId}/achievements?${queryParams.toString()}`
+        const { rows } = await ApiService.get<Pagination<AchievmentsFromView>>(
+          `user/${steamId}/achievements?${query.toString()}`
         );
-        dispatch({ type: 'FETCH_SUCCESS', payload: { rows: response.rows, reset: isReset } });
+        if (active) dispatch({ type: 'FETCH_SUCCESS', rows, reset: page === 1, hasMore: rows.length === pageSize });
       } catch (error) {
-        logger.error('Error fetching achievements', error);
-        dispatch({ type: 'FETCH_ERROR' });
+        if (active) {
+          logger.error('Error fetching achievements', error);
+          dispatch({ type: 'FETCH_ERROR' });
+        }
       }
     };
 
-    fetch();
-  }, [debouncedFilters, page, appid, all, unlocked, minPercent, maxPercent, date]);
+    void fetch();
+    return () => { active = false; };
+  }, [firstPage, page, pageSize, requestKey, steamId]);
 
-  const setPage = (pageUpdater: (prevPage: number) => number) => {
-    dispatch({ type: 'SET_PAGE', payload: pageUpdater(page) });
-  };
-
-  return { ...state, setPage };
+  const setPage = (update: (prevPage: number) => number) => dispatch({ type: 'SET_PAGE', update });
+  const currentState = isCurrentRequest ? state : { ...initialState, isLoading: Boolean(steamId) };
+  return { ...currentState, setPage };
 };

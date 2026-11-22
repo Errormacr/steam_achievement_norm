@@ -27,8 +27,9 @@ const DropdownList: React.FC<DropdownListProps> = ({ options, selectedValue, han
   return (
     <ul className="dropdown-list">
       {options.map((option) => (
-        <li key={option.value} style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+        <li key={option.value}>
           <button
+            type="button"
             className={selectedValue === option.value ? 'active' : ''}
             onClick={() => handleSelect(option.value)}
           >
@@ -44,6 +45,7 @@ export const Dropdown: React.FC<DropdownProps> = ({ options, selectedValue, onSe
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useClickOutside(() => setIsOpen(false));
+  const selectedOption = options.find(option => option.value === selectedValue);
 
   const handleSelect = (value: string) => {
     onSelect(value);
@@ -54,10 +56,12 @@ export const Dropdown: React.FC<DropdownProps> = ({ options, selectedValue, onSe
     <div ref={dropdownRef} className="dropdown-container">
       {onReset && selectedValue && <ResetButton onReset={onReset} />}
       <button
+        type="button"
         className="dropdown-button"
+        aria-expanded={isOpen}
         onClick={() => setIsOpen(!isOpen)}
       >
-        {t(buttonText)}
+        {t(selectedOption?.label ?? buttonText)}
       </button>
       {isOpen && (
         <DropdownList

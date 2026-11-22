@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Box, Typography, Card, CardMedia, Grid } from '@mui/material';
+import { Typography, Card, CardMedia } from '@mui/material';
 import CircularProgressSVG from './CircularProgressSVG';
 import '../styles/scss/GameHeader.scss';
 
@@ -36,48 +36,34 @@ const GameHeader: React.FC<GameHeaderProps> = ({ game }) => {
   const fallbackUrl = `${DEFAULT_HEADER_URL}/${game.appid}/header.jpg`;
 
   return (
-    <>
-      <Typography variant="h4" component="h1" gutterBottom align="center" className="game-header__title">
-        {game.gameName}
-      </Typography>
-      <Box className="game-header">
-        <Card className="game-header__card">
-          <Grid container>
-            <Grid>
-              <CardMedia
-                className="game-header__image"
-                component="img"
-                image={headerImageUrl}
-                alt={game.gameName}
-                onError={(e) => {
-                  // Fall back to the public CDN exactly once; re-assigning the
-                  // same broken URL would loop forever.
-                  const target = e.currentTarget as HTMLImageElement;
-                  if (target.src !== fallbackUrl) {
-                    target.src = fallbackUrl;
-                  }
-                }}
-              />
-            </Grid>
-            <Grid className="game-header__stats">
-              <CircularProgressSVG
-                percent={game.percent}
-                size={150}
-                strokeWidth={15}
-              />
-              <Typography variant="subtitle1" className="game-header__subtitle">
-                {t('AveragePercent')}
-              </Typography>
-              <Box className="game-header__counter">
-                <Typography variant="h6" title={t('GainedFromAll')}>
-                  {game.gained}/{game.all}
-                </Typography>
-              </Box>
-            </Grid>
-          </Grid>
-        </Card>
-      </Box>
-    </>
+    <Card component="section" className="game-header">
+      <CardMedia
+        className="game-header__image"
+        component="img"
+        image={headerImageUrl}
+        alt=""
+        onLoad={event => { event.currentTarget.hidden = false; }}
+        onError={event => {
+          const image = event.currentTarget;
+          if (image.src !== fallbackUrl) {
+            image.src = fallbackUrl;
+          } else {
+            image.hidden = true;
+          }
+        }}
+      />
+      <div className="game-header__copy">
+        <Typography component="h1" className="game-header__title">{game.gameName}</Typography>
+        <p>{t('AchievementGameSubtitle')}</p>
+      </div>
+      <div className="game-header__stats">
+        <CircularProgressSVG percent={game.percent} size={104} strokeWidth={10} />
+        <div>
+          <span className="game-header__subtitle">{t('GainedFromAll')}</span>
+          <strong className="game-header__counter">{game.gained} / {game.all}</strong>
+        </div>
+      </div>
+    </Card>
   );
 };
 

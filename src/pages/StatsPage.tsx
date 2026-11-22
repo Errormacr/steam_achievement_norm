@@ -15,8 +15,8 @@ import { useScrollRestore } from '../hooks/useScrollRestore';
 import '../styles/scss/StatsPage.scss';
 import '../styles/scss/PageShell.scss';
 
-const ChartCard: React.FC<{ title: string; wide?: boolean; children: React.ReactNode }> = ({ title, wide, children }) => (
-  <Card className={`chart-card${wide ? ' chart-card--wide' : ''}`}>
+const ChartCard: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
+  <Card className="chart-card">
     <CardContent>
       <Typography variant="h6" component="h2" gutterBottom className="chart-card__title">
         {title}
@@ -50,32 +50,32 @@ const StatsPage: React.FC = () => {
   const charts = useMemo(() => {
     const base = [
       {
+        id: 'distribution',
         title: t('achievementsDistributionByPlayers'),
-        content: <AchRareHistogram gameAppid={gameId} />,
-        wide: true as const
+        content: <AchRareHistogram gameAppid={isGlobalStats ? undefined : gameId} />
       },
       {
+        id: 'received-per-day',
         title: t('achievementsReceivedPerDay'),
-        content: <AchTimeHistogram gameAppid={gameId} />,
-        wide: true as const
+        content: <AchTimeHistogram gameAppid={isGlobalStats ? undefined : gameId} />
       }
     ];
     if (isGlobalStats) {
       base.push(
         {
+          id: 'average-by-day',
           title: t('averageAccountAchievementsByDay'),
-          content: <AchAccPercentHistogram />,
-          wide: true as const
+          content: <AchAccPercentHistogram />
         },
         {
+          id: 'games-by-completion',
           title: t('gamesByCompletion'),
-          content: <GamesByCompletionDiagram />,
-          wide: true as const
+          content: <GamesByCompletionDiagram />
         },
         {
+          id: 'games-percents-by-time',
           title: t('gamesPercentsByTime'),
-          content: <GamesPercentsByTimeChart />,
-          wide: true as const
+          content: <GamesPercentsByTimeChart />
         }
       );
     }
@@ -84,9 +84,9 @@ const StatsPage: React.FC = () => {
 
   return (
     <I18nextProvider i18n={i18n}>
-      <div className="stats-page page-shell">
-        <Box className="page-shell__header stats-page__header">
-          <IconButton className="page-shell__back" onClick={handleGoBack} id="return" aria-label={t('Back')}>
+      <div className={`stats-page page-shell${isGlobalStats ? ' stats-page--library' : ''}`}>
+        <Box className="stats-page__header">
+          <IconButton className="stats-page__back" onClick={handleGoBack} id="return" aria-label={t('Back')}>
             <FaArrowLeft />
           </IconButton>
           <div className="stats-header-text">
@@ -100,7 +100,7 @@ const StatsPage: React.FC = () => {
         </Box>
         <div className="charts-container">
           {charts.map((chart) => (
-            <ChartCard key={chart.title} title={chart.title} wide={chart.wide}>
+            <ChartCard key={chart.id} title={chart.title}>
               {chart.content}
             </ChartCard>
           ))}

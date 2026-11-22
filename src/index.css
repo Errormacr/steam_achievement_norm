@@ -1,13 +1,23 @@
 :root {
-    --background-color: #2a475e;
-    --text-color: #c3c2c2;
-    --primary-color: #66c0f4;
-    --secondary-background-color: #1b2838;
-}
-
-@font-face {
-    font-family: 'Accid';
-    src: url("./fonts/accid.ttf") format('truetype');
+    color-scheme: dark;
+    --ui-bg: #0e141b;
+    --ui-nav: #131c26;
+    --ui-surface: #172330;
+    --ui-raised: #1d2d3b;
+    --ui-line: #2c3e50;
+    --ui-fg: #f0f5fa;
+    --ui-muted: #a8b9c9;
+    --ui-subtle: #8299ae;
+    --ui-accent: #75c9f5;
+    --ui-success: #83e5ba;
+    --ui-violet: #c2aeff;
+    --ui-ink: #0d1b24;
+    --ui-gutter: clamp(16px, 3.75vw, 48px);
+    --ui-font: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+    --background-color: var(--ui-bg);
+    --text-color: var(--ui-fg);
+    --primary-color: var(--ui-accent);
+    --secondary-background-color: var(--ui-surface);
 }
 
 .background {
@@ -164,11 +174,14 @@ td {
 }
 
 body {
-    font-family: 'Accid',sans-serif;
-    overflow-x: hidden;
-    background: radial-gradient(circle at 50% 0%, #212B45 3%, #111822 73%, #0F151E 87%, #0E141B 100%);
-    scrollbar-width: thin;
-    scrollbar-color: rgba(102, 192, 244, 0.72) rgba(17, 24, 34, 0.82);
+    font-family: var(--ui-font);
+    background: var(--ui-bg);
+    color: var(--ui-fg);
+}
+
+:where(button, a, input, select):focus-visible {
+    outline: 2px solid var(--ui-accent);
+    outline-offset: 2px;
 }
 
 * {

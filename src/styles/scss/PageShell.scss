@@ -1,75 +1,71 @@
 @use './variables' as *;
 
-.page-shell {
+.page-shell,
+.page-shell.MuiContainer-root {
   position: relative;
   width: 100%;
-  margin: 0 auto;
-  padding: $spacing-lg $spacing-lg $spacing-xl;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding: 32px var(--ui-gutter) 40px;
 }
 
 .page-shell__header {
-  position: relative;
   display: flex;
-  justify-content: center;
+  flex-wrap: wrap;
   align-items: center;
-  min-height: 44px;
-  margin-bottom: $spacing-lg;
+  gap: 12px;
+  margin-bottom: 28px;
 }
 
-.page-shell__back {
-  position: absolute !important;
-  left: 0;
-  color: var(--text-primary) !important;
-  background: rgba(255, 255, 255, 0.03) !important;
-  border: 1px solid rgba(93, 122, 158, 0.25) !important;
+.page-shell .page-shell__back {
+  color: var(--ui-fg);
+  background: var(--ui-raised);
+  border: 1px solid var(--ui-line);
+  border-radius: 8px;
 
   &:hover {
-    background: rgba(93, 122, 158, 0.16) !important;
+    background: var(--ui-surface);
+    border-color: var(--ui-subtle);
   }
 }
 
-.page-shell__title {
-  color: var(--text-primary);
-  font-weight: 700;
-  text-align: center;
+.page-shell .page-shell__title {
+  color: var(--ui-fg);
+  font-size: clamp(1.75rem, 3.28vw, 2.625rem);
+  line-height: 1.16;
+  font-weight: 600;
+  text-align: start;
+  overflow-wrap: anywhere;
 }
 
 .page-shell__actions {
-  position: absolute;
-  right: 0;
+  margin-inline-start: auto;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: $spacing-sm;
 }
 
 .page-shell__button.MuiButton-contained {
-  background: var(--accent-color);
-  color: var(--text-header);
-  border-radius: $border-radius-md;
-  box-shadow: var(--card-shadow);
-  text-transform: none;
-  font-weight: 700;
+  min-height: 42px;
+  padding-inline: 14px;
+  background: var(--ui-raised);
+  color: var(--ui-fg);
+  border: 1px solid var(--ui-line);
+  border-radius: 8px;
+  box-shadow: none;
+  font-weight: 600;
 
   &:hover {
-    background: var(--hover-bg);
+    background: var(--ui-surface);
+    border-color: var(--ui-subtle);
+    box-shadow: none;
   }
 }
 
-@media (max-width: $breakpoint-md) {
-  .page-shell {
-    padding: $spacing-md;
-  }
-
-  .page-shell__header {
-    min-height: auto;
-    padding-top: 3.5rem;
-  }
-
-  .page-shell__back {
-    top: 0;
-  }
-
-  .page-shell__actions {
-    top: 0;
+@media (max-width: $breakpoint-sm) {
+  .page-shell,
+  .page-shell.MuiContainer-root {
+    padding-block: 22px 32px;
   }
 }

@@ -1,30 +1,20 @@
 import React from 'react';
-import { I18nextProvider, useTranslation } from 'react-i18next';
-import i18n from 'i18next';
+import { useTranslation } from 'react-i18next';
 import '../styles/scss/Table.scss';
-import { AchContainerProps } from '../types';
-import { useTableAchievements } from '../hooks/useTableAchievements';
-import { useInfiniteScroll } from '../hooks/useInfiniteScroll';
+import { AchievmentsFromView } from '../types';
 import { AchievementRow } from './AchievementRow';
 
-const Table: React.FC<AchContainerProps> = (props) => {
+interface TableProps {
+  achievements: AchievmentsFromView[];
+  all: boolean;
+  selectedSort: string | null;
+  descending: boolean;
+  onSort: (value: string) => void;
+  lastElementRef: (node: HTMLTableRowElement | null) => void;
+}
+
+const Table: React.FC<TableProps> = ({ achievements, all, selectedSort, descending, onSort, lastElementRef }) => {
   const { t } = useTranslation();
-  const {
-    ach,
-    isLoading,
-    hasMore,
-    sortConfig,
-    desc,
-    handleSortChange,
-    setPage
-  } = useTableAchievements(props);
-
-  const sort = desc ? '\u25BC' : '\u25B2';
-
-  const lastElementRef = useInfiniteScroll(() => {
-    setPage((prevPage) => prevPage + 1);
-  }, hasMore, isLoading);
-
   const sortOptions = [
     { value: 'displayName', label: t('Name') },
     { value: 'description', label: t('Description') },
@@ -32,47 +22,43 @@ const Table: React.FC<AchContainerProps> = (props) => {
     { value: 'unlockedDate', label: t('DataGain') }
   ];
 
-  if (props.all) {
-    sortOptions.unshift({ value: '', label: '' });
-  } else {
-    sortOptions.unshift({ value: 'unlocked', label: t('Gained') });
-  }
+  if (!all) sortOptions.unshift({ value: 'unlocked', label: t('Gained') });
 
   return (
-    <I18nextProvider i18n={i18n}>
-      <div className="table-container">
-        <table>
-          <thead>
-            <tr>
-              {sortOptions.map((option) => (
+    <div className="table-container achievement-table">
+      <table aria-label={t('Ach')}>
+        <thead>
+          <tr>
+            {all && <th scope="col" />}
+            {sortOptions.map(({ value, label }) => {
+              const active = selectedSort === value;
+              return (
                 <th
-                  key={option.value}
-                  onClick={() => handleSortChange(option.value)}
+                  key={value}
+                  scope="col"
+                  aria-sort={active ? (descending ? 'descending' : 'ascending') : undefined}
                 >
-                  {option.label}
-                  {sortConfig === option.value ? sort : ''}
+                  <button type="button" onClick={() => onSort(value)}>
+                    {label}
+                    {active && <span aria-hidden="true">{descending ? ' ↓' : ' ↑'}</span>}
+                  </button>
                 </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {ach.map((achievement, index) => (
-              <AchievementRow
-                key={`${achievement.appid}-${achievement.name}`}
-                achievement={achievement}
-                isLast={index === ach.length - 1}
-                lastElementRef={lastElementRef}
-              />
-            ))}
-          </tbody>
-        </table>
-        {isLoading && (
-          <div className="loading-indicator">
-            {t('Loading...')}
-          </div>
-        )}
-      </div>
-    </I18nextProvider>
+              );
+            })}
+          </tr>
+        </thead>
+        <tbody>
+          {achievements.map((achievement, index) => (
+            <AchievementRow
+              key={`${achievement.appid}-${achievement.name}`}
+              achievement={achievement}
+              isLast={index === achievements.length - 1}
+              lastElementRef={lastElementRef}
+            />
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 };
 

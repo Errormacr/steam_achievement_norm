@@ -11,9 +11,9 @@ const IdKeyInput: React.FC<InputProps> = ({ onChange, placeholder, value }) => {
   return (
     <input
       placeholder={placeholder}
+      aria-label={placeholder}
       className="idKeyInput"
       value={value}
-      id="key"
       onChange={onChange}
     />
   );

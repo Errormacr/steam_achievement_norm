@@ -1,264 +1,244 @@
 @use './variables' as *;
 
-.header {
-    width: 100%;
-    display: flex;
-    justify-content: space-between;
-    .clearDiv {
-        position: absolute;
-        left: 0;
-        right: 0;
-        top: 0;
-        height: 3.5rem;
-        width: 100%;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        background-color: var(--main-background);
-        border: 1px solid var(--border-color);
-
-        .account-settings {
-            display: flex;
-            align-items: center;
-        }
-
-        .update-button {
-            margin-left: $spacing-lg;
-        }
-    }
-}
-.MainCont {
-    display: flex;
-    width: 99vw;
-    height: 92vh;
-    flex-wrap: wrap;
-    flex-direction: row;
-    justify-content: space-between;
-    .avatar {
-        margin-top: $spacing-md;
-    }
-    .nickname-container {
-        margin-top: $spacing-xl;
-        margin-left: $spacing-lg;
-
-        .gamesAchButtons {
-            margin-top: $spacing-xs;
-            text-transform: lowercase;
-        }
-
-        .nickname {
-            color: var(--text-primary);
-            padding: $spacing-sm;
-            border-radius: $border-radius-sm;
-            box-shadow: var(--card-shadow);
-            font-size: 1.2em;
-            font-weight: bold;
-        }
-
-        .stats-container {
-            margin-top: $spacing-md;
-        }
-        .gain-nonGainMain {
-            margin-top: $spacing-md;
-            margin-left: $spacing-md;
-        }
-    }
-    .main-game-cards {
-        margin-top: $spacing-xl;
-        margin-left: $spacing-xl;
-        margin-right: $spacing-xl;
-        display: flex;
-        flex-direction: column;
-        flex-wrap: wrap;
-        gap: $spacing-md;
-        height: 100%;
-    }
-    .with-friends {
-        display: flex;
-        flex-direction: column;
-        margin-left: $spacing-lg;
-        margin-right: $spacing-lg;
-        margin-top: $spacing-xl;
-    }
-}
-.diagramCont {
-    place-content: center;
-    display: flex;
-    width: 99vw;
-    height: 16.1rem;
-}
-
 .main-window {
-  display: flex;
-  flex-direction: column;
-  gap: $spacing-xl;
-  padding: $spacing-lg;
-  margin: 0 auto;
-  max-width: 1640px;
   width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 32px var(--ui-gutter) 32px;
+  color: var(--ui-fg);
+}
+
+.profile-title {
+  margin: 0;
+  font-size: clamp(32px, 4vw, 42px);
+  line-height: 1.17;
+  font-weight: 600;
+}
+
+.profile-heading p,
+.profile-account p {
+  margin: 8px 0 0;
+  color: var(--ui-muted);
 }
 
 .user-profile {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, rgba(68, 89, 116, 0.08) 100%);
-  border: 1px solid rgba(93, 122, 158, 0.24);
-  border-radius: $border-radius-md;
-  padding: $spacing-xl;
-  box-shadow: var(--card-shadow);
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, .82fr) minmax(0, 1fr);
+  align-items: center;
+  min-height: 192px;
+  margin-top: 30px;
+  padding: 24px;
+  border: 1px solid var(--ui-line);
+  border-radius: 16px;
+  background: linear-gradient(115deg, #233e53, var(--ui-surface) 85%);
+}
 
-  .user-info {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: $spacing-xl;
+.profile-account,
+.profile-progress,
+.profile-stats {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
 
-    .avatar {
-      width: 120px;
-      height: 120px;
-      border-radius: $border-radius-md;
-      object-fit: cover;
-    }
+.profile-account {
+  gap: 20px;
+}
 
-    .nickname {
-      font-size: 1.5rem;
-      font-weight: bold;
-      color: var(--text-primary);
-      margin: 0;
-      overflow-wrap: anywhere;
-    }
+.profile-account .avatar {
+  inline-size: 80px;
+  block-size: 80px;
+  border-radius: 16px;
+  flex: 0 0 auto;
+}
 
-    .stats {
-      display: flex;
-      gap: $spacing-xl;
-      margin: $spacing-md 0;
+.profile-account .nickname {
+  margin: 0;
+  font-size: clamp(24px, 3vw, 35px);
+  line-height: 1.15;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
 
-      .stat-item {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: $spacing-sm;
+.profile-stats,
+.profile-progress {
+  min-height: 130px;
+  padding-inline: clamp(14px, 2.4vw, 32px);
+  border-inline-start: 1px solid var(--ui-line);
+}
 
-        .stat-label {
-          color: var(--text-secondary);
-          font-size: 0.9rem;
-        }
+.profile-stats {
+  margin: 0;
+  gap: clamp(16px, 3vw, 42px);
 
-        .stat-value {
-          font-size: 1.2rem;
-          font-weight: bold;
-          color: var(--text-primary);
-        }
-      }
-    }
+  dt {
+    color: var(--ui-muted);
+    font-size: 0.9rem;
+  }
 
-    .progress-section {
-      margin-inline-start: auto;
-    }
-
-    .user-details {
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-    }
+  dd {
+    margin: 5px 0 0;
+    font-weight: 600;
+    font-size: clamp(26px, 3vw, 34px);
   }
 }
 
 .profile-progress {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
+  padding-inline-end: 0;
+  gap: 16px;
 
-  &__title {
-    margin-top: $spacing-sm;
-    color: var(--text-primary);
-    font-size: 1rem;
+  svg {
+    flex-shrink: 0;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  .profile-progress__title {
+    color: var(--ui-fg);
     font-weight: 600;
   }
 
-  &__subtitle {
-    margin-top: $spacing-xs;
-    color: var(--text-secondary);
+  .profile-progress__subtitle {
+    margin-top: 6px;
+    color: var(--ui-muted);
     font-size: 0.8rem;
+
+    &[data-positive='true'] {
+      color: var(--ui-success);
+    }
   }
 }
 
 .content-section {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(16rem, 0.44fr);
+  grid-template-columns: minmax(0, 2.06fr) minmax(0, 1fr);
   align-items: start;
-  gap: $spacing-xl;
+  gap: 24px;
+  margin-top: 32px;
+}
 
-  .recent-games,
-  .last-achievements {
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, rgba(68, 89, 116, 0.08) 100%);
-    border: 1px solid rgba(93, 122, 158, 0.24);
-    border-radius: $border-radius-md;
-    padding: $spacing-lg;
-    box-shadow: var(--card-shadow);
+.profile-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 36px;
+  margin-bottom: 12px;
 
-    h2 {
-      margin: 0 0 $spacing-md 0;
-      color: var(--text-primary);
-      font-size: 1.2rem;
-    }
+  h2 {
+    margin: 0;
+    font-size: clamp(20px, 2.25vw, 26px);
+    line-height: 1.15;
+    font-weight: 600;
   }
+}
 
-  .game-cards {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
-    gap: $spacing-md;
-    width: 100%;
-    align-items: start;
+.profile-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 5px 10px;
+  color: var(--ui-fg);
+  background: var(--ui-raised);
+  border: 1px solid var(--ui-line);
+  border-radius: 7px;
+  font-size: 0.83rem;
+  text-decoration: none;
+
+  &:hover {
+    color: var(--ui-accent);
   }
+}
 
-  .game-card.MuiCard-root {
-    width: 100%;
-  }
+.game-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
 
-  .game-card__action.MuiCardActionArea-root {
-    height: auto;
-    min-height: 230px;
-  }
+.profile-feed {
+  display: grid;
+  gap: 8px;
+  padding: 9px;
+  border: 1px solid var(--ui-line);
+  border-radius: 12px;
+  background: var(--ui-nav);
 
-  .game-card__top-row {
-    flex-wrap: wrap;
-  }
-
-  .game-card__image.MuiCardMedia-root {
-    max-width: 100%;
-    height: auto;
-    aspect-ratio: 8 / 3;
-  }
-
-  .game-card__title {
-    overflow-wrap: anywhere;
-    white-space: normal;
+  > p {
+    margin: 8px;
+    color: var(--ui-muted);
   }
 }
 
 .profile-empty {
-  padding: $spacing-xl;
-  border: 1px solid rgba(93, 122, 158, 0.24);
-  border-radius: $border-radius-md;
-  background: var(--main-background);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: min(100%, 572px);
+  margin: clamp(40px, 13vh, 120px) auto 0;
+  padding: 28px 20px;
+  color: var(--ui-muted);
+  text-align: center;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line);
+  border-radius: 16px;
 
-  h1 {
-    margin: 0;
-    font-size: 1.5rem;
+  h2 {
+    margin: 8px 0 0;
+    color: var(--ui-fg);
+    font-size: 1.55rem;
+    font-weight: 600;
   }
 
   p {
-    color: var(--text-secondary);
+    margin: 0;
+  }
+
+  > .gameButton {
+    min-height: 42px;
+    max-height: none;
+    margin: 8px 0 0;
+    padding: 6px 16px;
+    color: var(--ui-ink);
+    background: var(--ui-accent);
+    border-radius: 8px;
+    text-transform: none;
   }
 }
 
-@media (max-width: $breakpoint-lg) {
-  .user-profile .user-info {
-    gap: $spacing-lg;
+.profile-empty__icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  color: var(--ui-accent);
+  background: var(--ui-raised);
+  border-radius: 15px;
+  font-size: 1.5rem;
+}
 
-    .progress-section {
-      max-width: 15rem;
-    }
+@media (max-width: $breakpoint-lg) {
+  .user-profile {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 14px;
+  }
+
+  .profile-stats {
+    min-height: auto;
+  }
+
+  .profile-progress {
+    grid-column: 1 / -1;
+    min-height: auto;
+    padding: 14px 0 0;
+    border-inline-start: 0;
+    border-top: 1px solid var(--ui-line);
   }
 
   .content-section {
@@ -266,21 +246,21 @@
   }
 }
 
-@media (max-width: $breakpoint-sm) {
-  .main-window,
+@media (max-width: $breakpoint-md) {
+  .game-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
   .user-profile,
-  .content-section .recent-games,
-  .content-section .last-achievements {
-    padding: $spacing-md;
+  .game-cards {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .user-profile .user-info {
-    flex-direction: column;
-    gap: $spacing-md;
-    text-align: center;
-
-    .progress-section {
-      margin-inline-start: 0;
-    }
+  .profile-stats {
+    padding: 12px 0 0;
+    border-inline-start: 0;
+    border-top: 1px solid var(--ui-line);
   }
 }

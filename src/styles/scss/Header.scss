@@ -1,67 +1,138 @@
 @use './variables' as *;
 
 .header {
-  width: 100%;
-  background-color: var(--main-background);
-  padding: 1rem;
   position: sticky;
   top: 0;
-  z-index: 1000;
-  backdrop-filter: none;
-  opacity: 1;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  z-index: $z-index-dropdown;
+  background: var(--ui-nav);
+  border-bottom: 1px solid var(--ui-line);
+}
 
+.header-content {
+  width: min(100%, 1440px);
+  min-height: 69px;
+  margin-inline: auto;
+  padding: 10px var(--ui-gutter);
+  display: grid;
+  grid-template-columns: minmax(200px, 1fr) auto minmax(0, 1.9fr);
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.header-brand {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 12px;
+  color: var(--ui-fg);
+  text-decoration: none;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.header-brand__icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--ui-accent);
+  color: var(--ui-ink);
+
+  svg {
+    font-size: 22px;
+  }
+}
+
+.header-nav,
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+
+.header-actions {
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.header-link,
+.header-actions .gameButton,
+.header-actions .header-update-button,
+.header-actions .header-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  margin: 0;
+  text-transform: none;
+  font-size: .875rem;
+  line-height: 1.25;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.header-link {
+  color: var(--ui-muted);
+
+  &:hover,
+  &[aria-current] {
+    color: var(--ui-accent);
+    background: var(--ui-raised);
+  }
+}
+
+.header-actions .gameButton,
+.header-actions .header-update-button,
+.header-actions .header-icon-button {
+  color: var(--ui-fg);
+  background: var(--ui-raised);
+  border-color: var(--ui-line);
+
+  &:hover {
+    border-color: var(--ui-subtle);
+    background: var(--ui-surface);
+  }
+}
+
+.header-actions .header-update-button .MuiButton-startIcon {
+  margin-inline: 0 6px;
+
+  svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+.header-actions .header-icon-button {
+  width: 38px;
+  padding: 0;
+  font-size: 1rem;
+}
+
+@media (max-width: 1050px) {
   .header-content {
-    margin: 0 auto;
-    width: 100%;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: $spacing-sm $spacing-lg;
-    align-items: center;
+    grid-template-columns: minmax(0, 1fr) auto;
   }
 
-  .header-nav,
+  .header-nav {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: $breakpoint-sm) {
+  .header-content {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .header-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: $spacing-xs;
-    align-items: center;
-  }
-
-  .header-link,
-  .header-actions .gameButton {
-    color: var(--text-header);
-    padding: $spacing-xs $spacing-sm;
-    font-size: 0.875rem;
-    line-height: 1.5;
-    max-height: none;
-    margin: 0;
-    border-radius: $border-radius-sm;
-  }
-
-  .header-link {
-    text-decoration: none;
-    font-weight: 600;
-    border-bottom: 2px solid transparent;
-
-    &:hover,
-    &[aria-current] {
-      background: var(--hover-bg);
-    }
-
-    &[aria-current] {
-      border-bottom-color: var(--primary-color);
-    }
-  }
-
-  .header-icon-button {
-    color: var(--text-header);
-  }
-
-  .header-link:focus-visible,
-  .header-actions button:focus-visible {
-    outline: 2px solid var(--primary-color);
-    outline-offset: 2px;
+    grid-row: 3;
+    justify-content: flex-start;
   }
 }

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link, matchPath, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import EmojiEventsOutlined from '@mui/icons-material/EmojiEventsOutlined';
 import ChangeAccount from '../pages/changeAccount';
 import Settings from '../pages/Settings';
 import ChangeKey from '../features/ChangeKey';
@@ -26,7 +27,11 @@ const Header: React.FC = () => {
   return (
     <header className="header">
       <div className="header-content">
-        <nav className="header-nav">
+        <Link to="/" className="header-brand">
+          <span className="header-brand__icon"><EmojiEventsOutlined aria-hidden="true" /></span>
+          <span>Achievement Tracker</span>
+        </Link>
+        <nav className="header-nav" aria-label={t('mainNavigation')}>
           {sections.map(({ label, to, pattern }) => {
             const isCurrent = Boolean(matchPath(pattern, sectionPath));
             return (
@@ -42,9 +47,9 @@ const Header: React.FC = () => {
           })}
         </nav>
         <div className="header-actions">
-          <ChangeAccount updatePage={handleRerender} />
-          <ChangeKey />
-          <UpdateUserData rerender={handleRerender} />
+          <ChangeAccount triggerLabel={t('Accounts')} updatePage={handleRerender} />
+          <ChangeKey triggerLabel={t('headerApiKey')} />
+          <UpdateUserData triggerLabel={t('Update')} rerender={handleRerender} />
           <Settings />
         </div>
       </div>

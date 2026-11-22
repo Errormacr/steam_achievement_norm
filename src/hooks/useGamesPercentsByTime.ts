@@ -60,17 +60,21 @@ export function useGamesPercentsByTime (startDate: string, endDate: string) {
 
   useEffect(() => {
     const steamId = localStorage.getItem('steamId');
-    if (!steamId) {
+    if (!steamId || !startDate || !endDate || startDate > endDate) {
+      setData([]);
+      setError(null);
       setIsLoading(false);
       return;
     }
 
+    let active = true;
     setIsLoading(true);
     setError(null);
 
     ApiService.get<GamesPercentsData>(
       `user/${steamId}/games-percents-by-time?startDate=${startDate}&endDate=${endDate}`
     ).then((response) => {
+      if (!active) return;
       if (!response?.percents || !response?.names) {
         setData([]);
         setAllGames([]);
@@ -83,13 +87,16 @@ export function useGamesPercentsByTime (startDate: string, endDate: string) {
       setAllGames(gameNames.length > 0 ? gameNames : Object.values(gameNameMap));
       setData(series);
     }).catch(err => {
+      if (!active) return;
       logger.error('Failed to fetch games percents by time', err);
       setError(err);
       setData([]);
       setAllGames([]);
     }).finally(() => {
-      setIsLoading(false);
+      if (active) setIsLoading(false);
     });
+
+    return () => { active = false; };
   }, [startDate, endDate]);
 
   return { data, allGames, isLoading, error };

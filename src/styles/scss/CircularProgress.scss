@@ -1,0 +1,15 @@
+.circular-progress {
+  display: block;
+  flex: none;
+  font-weight: 600;
+}
+
+.circular-progress__value {
+  transition: stroke-dashoffset 350ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .circular-progress__value {
+    transition: none;
+  }
+}

@@ -1,18 +1,12 @@
-@use './variables' as *;
+.game-page .game-page__back.MuiButton-root {
+  min-height: 36px;
+  margin-bottom: 16px;
+  padding-inline: 12px;
+  color: var(--ui-fg);
+  background: var(--ui-raised);
+  border: 1px solid var(--ui-line);
+  border-radius: 6px;
+  text-transform: none;
 
-.preview-container {
-    height: 10em;
-    margin-top: $spacing-md;
-
-    .preview-img {
-        float: left;
-        height: 90%;
-        box-shadow: var(--card-shadow);
-        margin-right: $spacing-lg;
-    }
-
-    .gain-nongain {
-        margin-left: $spacing-xl;
-        font-size: 2em;
-    }
+  &:hover { border-color: var(--ui-accent); }
 }

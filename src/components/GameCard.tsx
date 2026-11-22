@@ -1,7 +1,6 @@
-import React, { useEffect, useState, useRef, useCallback } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import i18n from 'i18next';
 import {
   Card,
   CardActionArea,
@@ -19,6 +18,7 @@ import { Achievements, AchievmentsFromView, Game, GameDataWithAch, GamePageProps
 import { ApiService } from '../services/api.services';
 import { logger } from '../utils/logger';
 import AchievementFallbackIcon from './AchievementFallbackIcon';
+import { GameCapsuleFallback } from './GameCapsuleImage';
 import '../styles/scss/GameCard.scss';
 
 const DEFAULT_CDN = 'https://steamcdn-a.akamaihd.net/steam/apps';
@@ -39,8 +39,8 @@ const buildCapsuleImageUrl = (appid: number, capsuleUrl?: string | null): string
 
 const GameCard: React.FC<GamePageProps & { onOpen?: () => void }> = ({ appid, backWindow, onOpen }) => {
   const navigate = useNavigate();
-  const { t } = useTranslation();
-  const cardRef = useRef<HTMLDivElement>(null);
+  const { t, i18n } = useTranslation();
+  const language = i18n.language;
 
   const [percent, setPercent] = useState(0);
   const [lastLaunchTime, setLastLaunchTime] = useState('');
@@ -50,7 +50,7 @@ const GameCard: React.FC<GamePageProps & { onOpen?: () => void }> = ({ appid, ba
   const [gameName, setGameName] = useState('');
   const [game, setGame] = useState<Game | null>(null);
   const [aches, setAches] = useState<AchievmentsFromView[]>([]);
-  const [isProgressBarAnimated, setIsProgressBarAnimated] = useState(false);
+  const [failedCoverUrl, setFailedCoverUrl] = useState<string>();
 
   const logging = (currentAppid: number, currentBackWindow: string) => {
     onOpen?.();
@@ -65,7 +65,7 @@ const GameCard: React.FC<GamePageProps & { onOpen?: () => void }> = ({ appid, ba
 
     try {
       const gameData = await ApiService.get<GameDataWithAch>(
-        `user/${dataSteamId}/game/${appid}/data?language=${i18n.language}`
+        `user/${dataSteamId}/game/${appid}/data?language=${language}`
       );
 
       // A freshly added game has no userData row yet; treat it as zeroed
@@ -92,48 +92,31 @@ const GameCard: React.FC<GamePageProps & { onOpen?: () => void }> = ({ appid, ba
           .toSorted((a: Achievements, b: Achievements) =>
             new Date(b.unlockedDate).getTime() - new Date(a.unlockedDate).getTime()
           )
+          .filter((achievement) => userData?.percent !== 100 || achievement.unlocked)
           .slice(0, 7)
       );
     } catch (error) {
       logger.error(`Failed to load game data for appid ${appid}`, error);
     }
-  }, [appid]);
+  }, [appid, language]);
 
   useEffect(() => {
-    updateGame();
-
-    const intersectionObserver = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          setIsProgressBarAnimated(true);
-        }
-      });
-    }, {
-      root: null,
-      rootMargin: '0px',
-      threshold: 0.5
-    });
-
-    if (cardRef.current) {
-      intersectionObserver.observe(cardRef.current);
-    }
-
-    return () => {
-      if (cardRef.current) {
-        intersectionObserver.unobserve(cardRef.current);
-      }
-    };
+    void updateGame();
   }, [updateGame]);
 
   const fallbackImageUrl = `${DEFAULT_CDN}/${appid}/capsule_sm_120.jpg`;
   const capsuleImageUrl = buildCapsuleImageUrl(appid, game?.capsuleUrl);
+  const locale = language === 'russian' ? 'ru' : 'en';
 
   return (
-    <Card ref={cardRef} className={`game-card${percent === 100 ? ' game-card--complete' : ''}`}>
+    <Card className={`game-card${percent === 100 ? ' game-card--complete' : ''}`}>
       <CardActionArea onClick={() => logging(appid, backWindow)} className="game-card__action">
         <Box className="game-card__top">
           <Box className="game-card__top-row">
-            <CardMedia
+            {failedCoverUrl === capsuleImageUrl ? (
+              <GameCapsuleFallback className="game-card__fallback" alt={gameName} />
+            ) : <CardMedia
+              key={capsuleImageUrl}
               component="img"
               className="game-card__image"
               image={capsuleImageUrl}
@@ -144,10 +127,12 @@ const GameCard: React.FC<GamePageProps & { onOpen?: () => void }> = ({ appid, ba
                 const target = e.currentTarget as HTMLImageElement;
                 if (target.src !== fallbackImageUrl) {
                   target.src = fallbackImageUrl;
+                } else {
+                  setFailedCoverUrl(capsuleImageUrl);
                 }
               }}
-            />
-            <Chip className="game-card__chip" label={`${playtime} ${t('Hours')}`} size="small" />
+            />}
+            <Chip className="game-card__chip" label={`${playtime.toLocaleString(locale)} ${t('Hours')}`} size="small" />
           </Box>
           <Box className="game-card__meta">
             <Typography gutterBottom variant="h6" component="div" className="game-card__title">
@@ -157,35 +142,22 @@ const GameCard: React.FC<GamePageProps & { onOpen?: () => void }> = ({ appid, ba
         </Box>
 
         <CardContent className="game-card__content">
-          <Box className="game-card__progress-wrap">
-            <Box className="game-card__progress-header">
-              <Typography variant="body2" className="game-card__muted">{`${t('GainedFromAll')}: ${gained}/${all}`}</Typography>
-              <Typography variant="body2" className="game-card__muted">{`${percent.toFixed(2)}%`}</Typography>
-              <Typography variant="body2" className="game-card__muted" title={t('LastLaunch')}>
-                {lastLaunchTime.substring(0, 10)}
-              </Typography>
-            </Box>
-            <LinearProgress
-              className="game-card__progress"
-              variant="determinate"
-              value={isProgressBarAnimated ? percent : 0}
-            />
-          </Box>
-
-          <Grid container spacing={1} className="game-card__achievements">
+          <Grid container className="game-card__achievements">
             {aches.map((achievement) => {
               const icon = achievement.unlocked ? achievement.icon : achievement.grayIcon;
               const hasIcon = Boolean(icon);
               return (
-                <Grid key={achievement.name}>
+                <Grid key={achievement.name} className={!achievement.unlocked ? 'game-card__achievement--locked' : undefined}>
                   <Tooltip title={
                     <React.Fragment>
                       <Typography color="inherit" variant="subtitle2">{achievement.displayName}</Typography>
                       <Typography variant="body2">{achievement.description}</Typography>
-                      <Typography variant="caption" color="text.secondary">{`Rarity: ${achievement.percent.toFixed(2)}%`}</Typography>
-                      {achievement.unlocked && (
+                      <Typography variant="caption" color="text.secondary">
+                        {t('profileAchievementRarity', { rarity: `${achievement.percent.toLocaleString(locale, { maximumFractionDigits: 2 })}%` })}
+                      </Typography>
+                      {achievement.unlocked && achievement.unlockedDate && (
                         <Typography variant="caption" display="block" color="text.secondary">
-                          {t('Unlocked')}: {new Date(achievement.unlockedDate).toLocaleString()}
+                          {t('profileAchievementDate', { date: new Date(achievement.unlockedDate).toLocaleString(locale) })}
                         </Typography>
                       )}
                     </React.Fragment>
@@ -208,6 +180,25 @@ const GameCard: React.FC<GamePageProps & { onOpen?: () => void }> = ({ appid, ba
               );
             })}
           </Grid>
+          <Box className="game-card__progress-header">
+            <Typography variant="body2" className="game-card__muted">
+              {t('gameCardUnlockedCount', { gained, total: all })}
+            </Typography>
+            <Typography variant="body2" className="game-card__percent">
+              {percent.toLocaleString(locale, { maximumFractionDigits: 2 })}%
+            </Typography>
+          </Box>
+          <LinearProgress
+            className="game-card__progress"
+            aria-label={t('PercentAch')}
+            variant="determinate"
+            value={percent}
+          />
+          {lastLaunchTime && (
+            <Typography component="time" dateTime={lastLaunchTime} className="game-card__last-launch">
+              {t('LastLaunchSort')}: {lastLaunchTime.substring(0, 10)}
+            </Typography>
+          )}
         </CardContent>
       </CardActionArea>
     </Card>

@@ -25,7 +25,7 @@ function getAchievementsStateKey (
 
 const AchPage: React.FC = () => {
   const navigate = useNavigate();
-  const { t } = useTranslation();
+  const { t, i18n: translation } = useTranslation();
   const { minPercent, maxPercent, date, backWindow, gameAppid } = useParams<{
     minPercent?: string;
     maxPercent?: string;
@@ -132,14 +132,17 @@ const AchPage: React.FC = () => {
 
   return (
     <I18nextProvider i18n={i18n}>
-      <Container maxWidth={false} className="page-shell">
+      <Container maxWidth={false} disableGutters className="page-shell achievements-page">
         <Box className="page-shell__header">
           <IconButton onClick={handleGoBack} className="page-shell__back" aria-label={t('Back')}>
             <FaArrowLeft />
           </IconButton>
-          <Typography variant="h6" className="page-shell__title">
-            {achCount} {t('Ach')}
-          </Typography>
+          <div>
+            <Typography component="h1" variant="h4" className="page-shell__title">{t('Ach')}</Typography>
+            <p className="page-shell__subtitle">
+              {t(resolvedGameAppid ? 'AchievementGameSubtitle' : 'AchievementLibrarySubtitle')}
+            </p>
+          </div>
           <Box className="page-shell__actions">
             <Button variant="contained" onClick={handleToggleView} className="page-shell__button">
               {t('SwitchTable')}
@@ -147,7 +150,7 @@ const AchPage: React.FC = () => {
           </Box>
         </Box>
         <Box>
-          {loaded && (
+          {loaded ? (
             <AchievementsDisplay
               tableOrBox={tableOrBox}
               minPercent={Number.isFinite(resolvedMinPercent) ? resolvedMinPercent : 0}
@@ -156,8 +159,9 @@ const AchPage: React.FC = () => {
               appid={resolvedGameAppid}
               unlocked={1}
               all={!resolvedGameAppid}
+              summary={`${achCount.toLocaleString(translation.language === 'russian' ? 'ru' : 'en')} ${t('Ach').toLocaleLowerCase()}`}
             />
-          )}
+          ) : <p className="achievement-feedback" role="status">{t('loading')}</p>}
         </Box>
       </Container>
     </I18nextProvider>

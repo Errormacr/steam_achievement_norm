@@ -1,7 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, Dialog, DialogActions, DialogContent, DialogTitle } from '@mui/material';
-import '../styles/scss/Settings.scss';
+import { Button } from '@mui/material';
+import AppDialog from '../components/AppDialog';
 type ModalProps = {
   isOpen: boolean;
   onClose: () => void;
@@ -13,26 +13,24 @@ const SettingsWin: React.FC<ModalProps> = ({ isOpen, onClose }) => {
     i18n.changeLanguage(language);
   };
   return (
-    <Dialog open={isOpen} onClose={onClose} aria-labelledby="settings-dialog-title">
-      <DialogTitle id="settings-dialog-title">{t('Settings')}</DialogTitle>
-      <DialogContent>
-        <label htmlFor="settings-language">{t('Language')}</label>
+    <AppDialog
+      open={isOpen}
+      onClose={onClose}
+      title={t('Settings')}
+      actions={<Button variant="contained" onClick={onClose}>{t('Done')}</Button>}
+    >
+      <label className="app-dialog__field">
+        {t('Language')}
         <select
-          id="settings-language"
-          className="settings-language"
+          autoFocus
           value={i18n.language}
           onChange={(event) => changeLanguage(event.target.value)}
         >
           <option value="english">{t('English')}</option>
           <option value="russian">{t('Russian')}</option>
         </select>
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose} autoFocus>
-          OK
-        </Button>
-      </DialogActions>
-    </Dialog>
+      </label>
+    </AppDialog>
   );
 };
 

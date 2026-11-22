@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { I18nextProvider, useTranslation } from 'react-i18next';
 import i18n from 'i18next';
-import { FaTrash } from 'react-icons/fa';
+import { Button } from '@mui/material';
 
+import AppDialog from '../components/AppDialog';
 import GameButton from '../components/GameButton';
-import IdKeyInput from '../components/IdKeyInput';
 import { useDebounce } from '../hooks/useDebounce';
 import { ApiService } from '../services/api.services';
 import { User, UserData, ApiResponse } from '../types';
@@ -25,6 +25,10 @@ export default function ChangeAccount ({ updatePage, triggerLabel }: Readonly<{
   const [steamId, setSteamId] = useState('');
   const [writingSteamId, setWritingSteamId] = useState('');
   const [steamIdError, setSteamIdError] = useState('');
+  const [accountsError, setAccountsError] = useState('');
+  const [loadingAccounts, setLoadingAccounts] = useState(false);
+  const [loadingLookup, setLoadingLookup] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState<string | null>(null);
   const [accFound, setAccFound] = useState(false);
   const [newAccName, setNewAccName] = useState('');
   const [newAccAva, setNewAccAva] = useState('');
@@ -38,12 +42,7 @@ export default function ChangeAccount ({ updatePage, triggerLabel }: Readonly<{
     setNewAccAva('');
   };
 
-  const openModal = () => {
-    setIsOpen(true);
-  };
-
-  const closeModal = () => {
-    setIsOpen(false);
+  const resetAddAccount = () => {
     setAddingAcc(false);
     setSteamId('');
     setWritingSteamId('');
@@ -51,13 +50,9 @@ export default function ChangeAccount ({ updatePage, triggerLabel }: Readonly<{
     resetFoundAccount();
   };
 
-  const getExistingUser = async () => {
-    try {
-      const users = await ApiService.get<User[]>('user');
-      setAccounts(users);
-    } catch (error) {
-      logger.error('Error fetching existing users', error);
-    }
+  const closeModal = () => {
+    setIsOpen(false);
+    resetAddAccount();
   };
 
   useEffect(() => {
@@ -65,18 +60,24 @@ export default function ChangeAccount ({ updatePage, triggerLabel }: Readonly<{
       return;
     }
 
-    const handleOutsideClick = (event: MouseEvent) => {
-      const target = event.target as HTMLElement;
-      if (isOpen && !target.closest('.modal-content')) {
-        closeModal();
+    let cancelled = false;
+    const getExistingUser = async () => {
+      setLoadingAccounts(true);
+      setAccountsError('');
+      try {
+        const users = await ApiService.get<User[]>('user');
+        if (!cancelled) setAccounts(users);
+      } catch (error) {
+        if (!cancelled) setAccountsError('accountLoadError');
+        logger.error('Error fetching existing users', error);
+      } finally {
+        if (!cancelled) setLoadingAccounts(false);
       }
     };
 
     void getExistingUser();
-    document.addEventListener('mousedown', handleOutsideClick);
-
     return () => {
-      document.removeEventListener('mousedown', handleOutsideClick);
+      cancelled = true;
     };
   }, [isOpen]);
 
@@ -85,7 +86,8 @@ export default function ChangeAccount ({ updatePage, triggerLabel }: Readonly<{
   };
 
   useEffect(() => {
-    if (!addingAcc || !isSteamIdLookupValue(debouncedSteamId)) {
+    if (!addingAcc || !isSteamIdLookupValue(debouncedSteamId) || debouncedSteamId !== steamId) {
+      setLoadingLookup(false);
       return;
     }
 
@@ -94,6 +96,7 @@ export default function ChangeAccount ({ updatePage, triggerLabel }: Readonly<{
     lookupRequestIdRef.current = requestId;
 
     const lookupAccount = async () => {
+      setLoadingLookup(true);
       try {
         const { user } = await ApiService.get<UserData>(`user/${debouncedSteamId}/data`);
 
@@ -113,6 +116,8 @@ export default function ChangeAccount ({ updatePage, triggerLabel }: Readonly<{
         resetFoundAccount();
         setSteamIdError(t('AccNotFound'));
         logger.error('Error fetching user data', error);
+      } finally {
+        if (!isCancelled && requestId === lookupRequestIdRef.current) setLoadingLookup(false);
       }
     };
 
@@ -121,14 +126,19 @@ export default function ChangeAccount ({ updatePage, triggerLabel }: Readonly<{
     return () => {
       isCancelled = true;
     };
-  }, [addingAcc, debouncedSteamId, t]);
+  }, [addingAcc, debouncedSteamId, steamId, t]);
 
   const deleteUser = async (userId: string) => {
+    setDeletingAccount(userId);
+    setAccountsError('');
     try {
       await ApiService.delete<ApiResponse>(`user/${userId}`);
       setAccounts((prev) => prev.filter((acc) => acc.steamID !== userId));
     } catch (error) {
+      setAccountsError('accountDeleteError');
       logger.error('Error deleting user', error);
+    } finally {
+      setDeletingAccount(null);
     }
   };
 
@@ -149,73 +159,95 @@ export default function ChangeAccount ({ updatePage, triggerLabel }: Readonly<{
     setSteamIdError('');
   };
 
+  const activeAccount = localStorage.getItem('steamId');
+  const canAddAccount = accFound && !loadingLookup && debouncedSteamId === steamId;
+
+  const selectAccount = (id: string, newlyAdded = false) => {
+    localStorage.setItem('steamId', id);
+    if (newlyAdded) update(id);
+    closeModal();
+    updatePage();
+  };
+
   return (
     <I18nextProvider i18n={i18n}>
-      <GameButton id="" onClick={openModal} text={triggerLabel ?? t('changeAcc')} />
-      {isOpen && (
-        <div className="modal">
-          <div className="modal-content">
-            <h2 className="settingsHeader">{t('chAccHeading')}</h2>
-            <div className="accContainer">
+      <GameButton id="" onClick={() => setIsOpen(true)} text={triggerLabel ?? t('changeAcc')} />
+      <AppDialog
+        open={isOpen}
+        onClose={closeModal}
+        title={t(addingAcc ? 'addAcc' : 'chAccHeading')}
+        actions={addingAcc && (
+          <>
+            <Button onClick={resetAddAccount}>{t('Back')}</Button>
+            <Button
+              variant="contained"
+              disabled={!canAddAccount}
+              onClick={() => selectAccount(steamId, true)}
+            >
+              {t('addAcc')}
+            </Button>
+          </>
+        )}
+      >
+        {addingAcc ? (
+          <>
+            <label className="app-dialog__field">
+              SteamID
+              <input
+                autoFocus
+                type="text"
+                value={writingSteamId}
+                onChange={handleSteamIdChange}
+                inputMode="numeric"
+                autoComplete="off"
+                aria-invalid={Boolean(steamIdError)}
+              />
+            </label>
+            {steamIdError && <p className="app-dialog__feedback" role="alert">{steamIdError}</p>}
+            {loadingLookup && <p className="app-dialog__feedback" role="status">{t('loading')}</p>}
+            {canAddAccount && (
+              <div className="app-dialog__preview">
+                <UserAvatar alt="" src={newAccAva} />
+                <span>{newAccName}</span>
+              </div>
+            )}
+          </>
+        ) : (
+          <>
+            {loadingAccounts && <p className="app-dialog__feedback" role="status">{t('loading')}</p>}
+            {accountsError && <p className="app-dialog__feedback" role="alert">{t(accountsError)}</p>}
+            {accounts.length > 0 && (
+              <ul className="app-dialog__accounts">
               {[...accounts]
                 .sort((a, b) => +a.steamID - +b.steamID)
                 .map((account) => (
-                  <button
-                    key={account.steamID}
-                    className="userContainer"
-                    onClick={() => {
-                      localStorage.setItem('steamId', account.steamID);
-                      updatePage();
-                      closeModal();
-                    }}
-                  >
-                    <UserAvatar alt={account.nickname} src={account.avatarMedium} />
-                    <p style={{ marginBlock: '0' }}>{account.nickname}</p>
-                    <FaTrash
-                      className="deleteIcon"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        void deleteUser(account.steamID);
-                      }}
-                    />
-                  </button>
+                  <li key={account.steamID} className="app-dialog__account">
+                    <button type="button" className="app-dialog__account-select" onClick={() => selectAccount(account.steamID)}>
+                      <UserAvatar alt="" src={account.avatarMedium} />
+                      <span>
+                        {account.nickname}
+                        {activeAccount === account.steamID && (
+                          <span className="app-dialog__active-account">{t('accountActive')}</span>
+                        )}
+                      </span>
+                    </button>
+                    <Button
+                      aria-label={`${t('accountDelete')}: ${account.nickname}`}
+                      disabled={deletingAccount !== null}
+                      onClick={() => void deleteUser(account.steamID)}
+                    >
+                      {t('accountDelete')}
+                    </Button>
+                  </li>
                 ))}
-            </div>
-            {!addingAcc && (
-              <GameButton
-                id=""
-                additionalClass="addAccButton"
-                onClick={() => setAddingAcc(true)}
-                text={t('addAcc')}
-              />
+              </ul>
             )}
-            {addingAcc && (
-              <IdKeyInput
-                value={writingSteamId}
-                onChange={handleSteamIdChange}
-                placeholder="Steam id"
-              />
-            )}
-            {steamIdError && addingAcc && <div className="input-error">{steamIdError}</div>}
-            {accFound && addingAcc && (
-              <div>
-                <button
-                  className="userContainer"
-                  onClick={() => {
-                    localStorage.setItem('steamId', steamId);
-                    update(steamId);
-                    updatePage();
-                    closeModal();
-                  }}
-                >
-                  <UserAvatar alt={newAccName} src={newAccAva} />
-                  <p>{newAccName}</p>
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+            <Button variant="contained" fullWidth onClick={() => setAddingAcc(true)}>
+              {t('addAcc')}
+            </Button>
+          </>
+        )}
+      </AppDialog>
     </I18nextProvider>
   );
 }

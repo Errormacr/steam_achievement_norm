@@ -1,4 +1,69 @@
-.table-ach-img {
-    width: 3em;
-    height: 3em;
+.table-container.achievement-table {
+  display: block;
+  margin: 0;
+  overflow-x: auto;
+  padding: 8px;
+  border: 1px solid var(--ui-line);
+  border-radius: 12px;
+  background: var(--ui-nav);
+
+  table {
+    width: 100%;
+    min-width: 640px;
+    border-collapse: separate;
+    border-spacing: 0 5px;
+    table-layout: fixed;
+  }
+
+  th,
+  td {
+    padding: 10px 12px;
+    text-align: start;
+    overflow-wrap: anywhere;
+    border: 0;
+  }
+
+  th {
+    color: var(--ui-muted);
+    background: transparent;
+    font-weight: 600;
+  }
+
+  th:first-child { width: 64px; }
+  th:nth-child(2) { width: 24%; }
+  th:nth-child(4) { width: 15%; }
+  th:last-child { width: 17%; }
+
+  th button {
+    padding: 0;
+    cursor: pointer;
+    background: none;
+    border: 0;
+    color: inherit;
+    font: inherit;
+    text-align: inherit;
+  }
+
+  th button:hover,
+  th[aria-sort] button { color: var(--ui-accent); }
+
+  td {
+    background: var(--ui-surface);
+    color: var(--ui-muted);
+    line-height: 1.35;
+  }
+
+  td:first-child { border-radius: 8px 0 0 8px; }
+  td:last-child { border-radius: 0 8px 8px 0; }
+  td strong { color: var(--ui-fg); }
+  .achievement-table__percent { color: var(--ui-accent); }
+  .achievement-table__game { display: block; font-size: 0.8125rem; }
+
+  .table-ach-img {
+    display: block;
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    object-fit: cover;
+  }
 }

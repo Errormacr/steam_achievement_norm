@@ -67,11 +67,13 @@ export function useGamesData (filters: GamesDataFilters, options?: UseGamesDataO
     error: boolean;
     games: GameDataRow[];
     hasMore: boolean;
+    count: number;
   }>();
   const loadedPagesRef = useRef<{
     query: typeof fetchGamesPage;
     page: number;
     games: GameDataRow[];
+    count: number;
   }>();
   const page = request.query === fetchGamesPage ? request.page : 1;
   const currentResult = result?.query === fetchGamesPage ? result : undefined;
@@ -96,17 +98,25 @@ export function useGamesData (filters: GamesDataFilters, options?: UseGamesDataO
 
       const games = [...(previous?.games ?? []), ...loadedPages.flatMap(({ rows }) => rows)];
       const lastPage = loadedPages.at(-1);
-      loadedPagesRef.current = { query: fetchGamesPage, page, games };
+      const count = lastPage?.count ?? previous?.count ?? games.length;
+      loadedPagesRef.current = { query: fetchGamesPage, page, games, count };
       setResult({
         ...requestResult,
         games,
+        count,
         hasMore: lastPage?.rows.length === PAGE_SIZE && page < (lastPage.pages ?? Infinity),
         error: false
       });
     }).catch(() => {
       if (ignore) return;
 
-      setResult({ ...requestResult, error: true, hasMore: false, games: previous?.games ?? [] });
+      setResult({
+        ...requestResult,
+        error: true,
+        hasMore: false,
+        games: previous?.games ?? [],
+        count: previous?.count ?? 0
+      });
     });
 
     return () => { ignore = true; };
@@ -120,6 +130,7 @@ export function useGamesData (filters: GamesDataFilters, options?: UseGamesDataO
 
   return {
     games: currentResult?.games ?? [],
+    count: currentResult?.count ?? 0,
     isLoading,
     hasError,
     hasMore,

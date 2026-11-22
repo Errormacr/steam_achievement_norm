@@ -53,7 +53,7 @@ function saveState (state: GamesPageState) {
 
 export default function Games () {
   const navigate = useNavigate();
-  const { t } = useTranslation();
+  const { t, i18n: translations } = useTranslation();
   const savedState = useMemo(() => readSavedState(), []);
   const restoreScrollRef = useRef(savedState?.scrollY ?? 0);
   const [shouldRestoreScroll, setShouldRestoreScroll] = useState(
@@ -62,7 +62,7 @@ export default function Games () {
 
   const [filters, setFilters] = useState<Filters>(savedState?.filters ?? DEFAULT_FILTERS);
 
-  const { games, isLoading, hasError, hasMore, loadMore, page, retry } = useGamesData({
+  const { games, count, isLoading, hasError, hasMore, loadMore, page, retry } = useGamesData({
     orderBy: filters.selectedValue,
     desc: filters.desc,
     gameName: filters.searchQuery,
@@ -137,13 +137,16 @@ export default function Games () {
     <I18nextProvider i18n={i18n}>
       <Container maxWidth={false} className="page-shell games-page">
         <Box className="page-shell__header games-page__header">
-          <IconButton className="page-shell__back" onClick={handleGoBack} id="return" aria-label={t('Back')}>
-            <FaArrowLeft />
-          </IconButton>
-          <Typography variant="h4" component="h1" className="page-shell__title games-page__title">
-            {t('Games')}
-          </Typography>
+          <div className="games-page__intro">
+            <Typography variant="h4" component="h1" className="page-shell__title games-page__title">
+              {t('Games')}
+            </Typography>
+            <p>{t('GamesLibrarySubtitle')}</p>
+          </div>
           <Box className="page-shell__actions games-page__actions">
+            <IconButton className="games-page__back" onClick={handleGoBack} id="return" aria-label={t('Back')}>
+              <FaArrowLeft />
+            </IconButton>
             <AddGame />
           </Box>
         </Box>
@@ -152,6 +155,11 @@ export default function Games () {
           <GameFilterBar filters={filters} onFilterChange={handleFilterChange} />
         </div>
 
+        {games.length > 0 && (
+          <p className="games-page__count">
+            {t('GamesResultCount', { count, formattedCount: count.toLocaleString(translations.language === 'russian' ? 'ru' : 'en') })}
+          </p>
+        )}
         <GameList
           games={games}
           lastElementRef={infiniteScrollRef}

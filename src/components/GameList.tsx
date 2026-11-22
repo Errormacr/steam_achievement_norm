@@ -15,7 +15,7 @@ export function GameList ({ games, lastElementRef, onGameOpen }: Readonly<GameLi
         <div
           key={game.appid}
           ref={index === games.length - 1 ? lastElementRef : undefined}
-          style={{ width: 'fit-content', justifySelf: 'center', maxWidth: '100%' }}
+          className="games-container__item"
         >
           <GameCard appid={game.appid} backWindow="Games" onOpen={onGameOpen} />
         </div>

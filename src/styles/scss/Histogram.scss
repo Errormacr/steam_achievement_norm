@@ -1,116 +1,56 @@
-@use './variables' as *;
-
 .histogram {
-    width: 100%;
-    margin-top: $spacing-lg;
-    height: 500px;
-    background-color: transparent;
-    border-radius: 0;
-    padding: 0;
-    box-shadow: none;
+  min-width: 0;
+}
 
-    @media (max-width: $breakpoint-sm) {
-        height: 380px;
-        margin-top: $spacing-md;
-        padding: 0;
-    }
+.histogram-plot {
+  height: clamp(176px, 20vw, 238px);
+}
 
-    .histogram-slider {
-        display: flex;
-        align-items: center;
-        gap: $spacing-md;
-        margin-bottom: $spacing-md;
+.histogram-slider {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: clamp(8px, 1.5vw, 18px);
+  min-height: 26px;
+  color: var(--ui-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
 
-        @media (max-width: $breakpoint-sm) {
-            gap: $spacing-sm;
-            margin-bottom: $spacing-sm;
-        }
+.histogram-slider-range {
+  appearance: none;
+  width: 100%;
+  height: 5px;
+  margin: 0;
+  background: linear-gradient(
+    to right,
+    var(--ui-accent) 0 var(--histogram-position),
+    var(--ui-line) var(--histogram-position) 100%
+  );
+  border-radius: 999px;
+  cursor: pointer;
 
-        .histogram-slider-range {
-            flex: 1;
-            height: 4px;
-            -webkit-appearance: none;
-            appearance: none;
-            background: rgba(255, 255, 255, 0.2);
-            border-radius: $border-radius-sm;
-            outline: none;
+  &:focus-visible {
+    outline: 2px solid var(--ui-accent);
+    outline-offset: 7px;
+  }
 
-            &::-webkit-slider-thumb {
-                -webkit-appearance: none;
-                appearance: none;
-                width: 16px;
-                height: 16px;
-                border-radius: 50%;
-                background: white;
-                cursor: pointer;
-                transition: all $transition-fast;
+  &::-webkit-slider-thumb {
+    appearance: none;
+    width: 15px;
+    height: 15px;
+    background: var(--ui-accent);
+    border: 2px solid var(--ui-surface);
+    border-radius: 50%;
+  }
+}
 
-                &:hover {
-                    transform: scale(1.2);
-                }
-            }
-
-            &::-moz-range-thumb {
-                width: 16px;
-                height: 16px;
-                border-radius: 50%;
-                background: white;
-                cursor: pointer;
-                transition: all $transition-fast;
-                border: none;
-
-                &:hover {
-                    transform: scale(1.2);
-                }
-            }
-        }
-
-        .histogram-slider-left-value,
-        .histogram-slider-right-value {
-            min-width: 3rem;
-            text-align: center;
-            color: white;
-            font-size: 0.9rem;
-
-            @media (max-width: $breakpoint-sm) {
-                min-width: 2.5rem;
-                font-size: 0.8rem;
-            }
-        }
-    }
-
-    .recharts-wrapper {
-        .recharts-line {
-            .recharts-line-curve {
-                stroke: white;
-            }
-        }
-
-        .recharts-dot {
-            r: 4;
-            fill: white;
-            stroke: var(--bg-primary);
-            stroke-width: 2;
-        }
-
-        .recharts-cartesian-grid-horizontal line,
-        .recharts-cartesian-grid-vertical line {
-            stroke: rgba(255, 255, 255, 0.3);
-        }
-
-        .recharts-text {
-            fill: white;
-        }
-
-        .recharts-legend-item-text {
-            color: white !important;
-        }
-
-        .recharts-tooltip-wrapper {
-            background-color: var(--card-bg);
-            border: 1px solid var(--border-color);
-            border-radius: $border-radius-sm;
-            box-shadow: var(--card-shadow);
-        }
-    }
+.histogram-tooltip {
+  min-width: 130px;
+  padding: 8px 12px;
+  color: var(--ui-fg);
+  background: var(--ui-raised);
+  border: 1px solid var(--ui-line);
+  border-radius: 8px;
+  white-space: nowrap;
 }

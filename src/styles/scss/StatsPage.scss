@@ -1,75 +1,80 @@
-.stats-page {
-  position: relative;
-  max-width: 1200px;
+.stats-page.page-shell {
   width: 100%;
+  max-width: 1280px;
+  padding: clamp(24px, 3vw, 38px) var(--ui-gutter) 36px;
 
-  .stats-header,
-  &__header {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    margin-bottom: 1.5rem;
-    color: var(--text-primary);
-  }
-
-  &__title {
-    margin: 0;
-  }
-
-  .stats-header-text {
+  .stats-page__header {
     display: flex;
     flex-direction: column;
-    gap: 0.25rem;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 22px;
+  }
+
+  .stats-page__back.MuiIconButton-root {
+    width: 36px;
+    height: 36px;
+    color: var(--ui-fg);
+    background: var(--ui-raised);
+    border: 1px solid var(--ui-line);
+    border-radius: 8px;
+    font-size: 14px;
+
+    &:hover {
+      color: var(--ui-accent);
+      border-color: var(--ui-accent);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--ui-accent);
+      outline-offset: 3px;
+    }
+  }
+
+  .stats-page__title {
+    margin: 0;
+    color: var(--ui-fg);
+    font-size: clamp(30px, 3.28vw, 42px);
+    font-weight: 600;
+    line-height: 1.16;
+    text-align: left;
   }
 
   .stats-subtitle {
-    color: var(--text-secondary, #6b6b6b);
+    margin-top: 5px;
+    color: var(--ui-muted);
+    font-size: 16px;
+    font-weight: 400;
   }
 
   .charts-container {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-    gap: 1.5rem;
-    width: 100%;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
   }
 
-  .chart-card {
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, rgba(68, 89, 116, 0.08) 100%);
-    border: 1px solid rgba(93, 122, 158, 0.24);
-    box-shadow: var(--card-shadow);
-    border-radius: 16px;
-    transition: transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
-    height: 100%;
-    display: flex;
-    flex-direction: column;
+  .chart-card.MuiCard-root {
     min-width: 0;
-
-    &:hover {
-      transform: translateY(-3px);
-      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
-    }
-  }
-
-  .chart-card--wide {
-    grid-column: 1 / -1;
+    color: var(--ui-fg);
+    background: var(--ui-surface);
+    border: 1px solid var(--ui-line);
+    border-radius: 14px;
+    box-shadow: none;
   }
 
   .chart-card .MuiCardContent-root {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-    width: 100%;
-    padding: 1.25rem;
-  }
-
-  .chart-card .MuiCardContent-root > :last-child {
-    flex: 1 1 auto;
-    min-height: 280px;
+    padding: clamp(14px, 2vw, 22px);
   }
 
   .chart-card__title {
-    color: var(--text-primary);
-    font-weight: 700;
-    margin-bottom: 1rem;
+    margin: 0 0 12px;
+    font-size: clamp(17px, 1.5vw, 20px);
+    font-weight: 600;
+    line-height: 1.3;
   }
+}
+
+.stats-page--library.page-shell .stats-page__header {
+  flex-direction: row;
+  align-items: center;
 }

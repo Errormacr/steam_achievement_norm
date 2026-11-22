@@ -10,6 +10,7 @@ export const ResetButton: React.FC<ResetButtonProps> = ({ onReset, className = '
   const { t } = useTranslation();
   return (
     <button
+      type="button"
       onClick={onReset}
       className={className}
       aria-label={t('resetSelection')}

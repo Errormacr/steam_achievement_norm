@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
+import { FaArrowRight, FaUserPlus } from 'react-icons/fa';
 
 import LastAchContainer from '../features/LastAchContainer';
 import CircularProgressSVG from '../components/CircularProgressSVG';
@@ -14,7 +15,7 @@ import '../utils/translate';
 import '../styles/scss/MainWindow.scss';
 
 export default function App () {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { state } = useLocation();
   const steamId = localStorage.getItem('steamId');
   const [profile, setProfile] = useState<UserData | null>(null);
@@ -48,8 +49,10 @@ export default function App () {
   if (!steamId) {
     return (
       <div className="main-window">
+        <h1 className="profile-title">{t('Profile')}</h1>
         <section className="profile-empty">
-          <h1>{t('Profile')}</h1>
+          <span className="profile-empty__icon" aria-hidden="true"><FaUserPlus /></span>
+          <h2>{t('profileChooseAccount')}</h2>
           <p>{t('profileChooseAccountPrompt')}</p>
           <ChangeAccount triggerLabel={t('profileChooseAccount')} updatePage={() => window.location.reload()} />
         </section>
@@ -60,8 +63,8 @@ export default function App () {
   if (!profile) {
     return (
       <div className="main-window">
+        <h1 className="profile-title">{t('Profile')}</h1>
         <section className="profile-empty">
-          <h1>{t('Profile')}</h1>
           <p role={loadFailed ? 'alert' : 'status'}>{t(loadFailed ? 'LoadFail' : 'loading')}</p>
         </section>
       </div>
@@ -70,39 +73,50 @@ export default function App () {
 
   const { user, achCount, gameCount } = profile;
   const recentGames = user.gameDatas ?? [];
+  const locale = i18n.language === 'russian' ? 'ru' : 'en';
+  const change = user.lastAvgPercentChange;
+  const formattedChange = change.toLocaleString(locale, { signDisplay: 'always', minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   return (
     <div className="main-window">
+      <div className="profile-heading">
+        <h1 className="profile-title">{t('Profile')}</h1>
+        <p>{t('profileSubtitle')}</p>
+      </div>
       <section className="user-profile">
-        <div className="user-info">
+        <div className="profile-account">
           <UserAvatar alt={user.nickname} className="avatar" src={user.avatarLarge} />
           <div className="user-details">
-            <h1 className="nickname">{user.nickname}</h1>
-            <div className="stats">
-              <div className="stat-item">
-                <span className="stat-label">{t('Ach')}</span>
-                <span className="stat-value">{achCount}</span>
-              </div>
-              <div className="stat-item">
-                <span className="stat-label">{t('Games')}</span>
-                <span className="stat-value">{gameCount}</span>
-              </div>
-            </div>
+            <h2 className="nickname">{user.nickname}</h2>
+            <p>{t('profileSteamAccount')}</p>
           </div>
-          <div className="progress-section">
-            <div className="profile-progress">
-              <CircularProgressSVG percent={user.percent} size={150} strokeWidth={15} />
-              <div className="profile-progress__title">{t('AveragePercent')}</div>
-              <div className="profile-progress__subtitle">
-                {t('AveragePercentChange')}: {(user.lastAvgPercentChange >= 0 ? '+' : '') + user.lastAvgPercentChange.toFixed(2)}%
-              </div>
-            </div>
+        </div>
+        <dl className="profile-stats">
+          <div>
+            <dt>{t('Ach')}</dt>
+            <dd>{achCount.toLocaleString(locale)}</dd>
+          </div>
+          <div>
+            <dt>{t('Games')}</dt>
+            <dd>{gameCount.toLocaleString(locale)}</dd>
+          </div>
+        </dl>
+        <div className="profile-progress">
+          <CircularProgressSVG percent={user.percent} size={112} strokeWidth={8} />
+          <div>
+            <p className="profile-progress__title">{t('AveragePercent')}</p>
+            <p className="profile-progress__subtitle" data-positive={change >= 0}>
+              {t('AveragePercentChange')}: {formattedChange}%
+            </p>
           </div>
         </div>
       </section>
       <div className="content-section">
         <section className="recent-games">
-          <h2>{t('RecentGames')}</h2>
+          <div className="profile-section-heading">
+            <h2>{t('RecentGames')}</h2>
+            <Link className="profile-link" to="/Games">{t('profileAllGames')} <FaArrowRight aria-hidden="true" /></Link>
+          </div>
           <div className="game-cards">
             {recentGames.slice(0, 6).map((game) => (
               <GameCard key={game.appid} appid={game.appid} backWindow="main" />
@@ -110,8 +124,13 @@ export default function App () {
           </div>
         </section>
         <section className="last-achievements">
-          <h2>{t('LastAchievements')}</h2>
-          <LastAchContainer steamId={steamId} />
+          <div className="profile-section-heading"><h2>{t('LastAchievements')}</h2></div>
+          <div className="profile-feed">
+            <LastAchContainer steamId={steamId} />
+            <Link className="profile-link" to="/Achievements/0/100/undefined/main/undefined">
+              {t('profileAllAchievements')} <FaArrowRight aria-hidden="true" />
+            </Link>
+          </div>
         </section>
       </div>
     </div>

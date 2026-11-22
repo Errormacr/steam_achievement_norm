@@ -1,124 +1,182 @@
-@use './variables' as *;
-
 .game-card.MuiCard-root {
-  width: 400px;
-  min-height: 230px;
+  width: 100%;
+  min-width: 0;
   margin: 0;
   display: flex;
-  flex-direction: column;
-  border-radius: $border-radius-lg;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, rgba(68, 89, 116, 0.1) 100%);
-  border: 1px solid rgba(93, 122, 158, 0.25);
-  box-shadow: var(--card-shadow);
-  transition: transform $transition-normal, box-shadow $transition-normal, border-color $transition-normal;
+  border: 1px solid var(--ui-line);
+  border-radius: 12px;
+  color: var(--ui-fg);
+  background: var(--ui-surface);
+  box-shadow: none;
+  transition: border-color 0.15s ease;
 
-  &:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 14px 24px rgba(0, 0, 0, 0.24);
-    border-color: rgba(93, 122, 158, 0.42);
+  &:hover,
+  &:focus-within {
+    border-color: var(--ui-accent);
   }
-}
-
-.game-card--complete.MuiCard-root {
-  border: 2px solid rgba(255, 176, 32, 0.85);
-  box-shadow: 0 0 18px rgba(255, 176, 32, 0.35);
 }
 
 .game-card__action.MuiCardActionArea-root {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  height: 230px;
+  justify-content: flex-start;
+  width: 100%;
+  min-width: 0;
+  text-align: start;
 }
 
 .game-card__top {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  align-content: start;
+  gap: 4px;
   width: 100%;
-  padding: $spacing-md $spacing-lg $spacing-sm;
-  gap: $spacing-sm;
+  min-width: 0;
+  padding: 9px 9px 0;
 }
 
 .game-card__top-row {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: $spacing-sm;
+  position: relative;
+  display: grid;
+  place-items: center;
+  /* `capsule_sm_120.jpg` and friends are ~2:1; keep the same ratio so
+     `object-fit: cover` doesn't crop the image horizontally. */
+  aspect-ratio: 2 / 1;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 9px;
+  background: linear-gradient(115deg, var(--ui-raised), var(--ui-nav));
 }
 
 .game-card__image.MuiCardMedia-root {
-  width: 184px;
-  height: 69px;
-  border-radius: $border-radius-sm;
-  flex-shrink: 0;
-}
-
-.game-card__meta {
-  display: block;
   width: 100%;
-  min-width: 0;
+  height: 100%;
+  object-fit: cover;
 }
 
-.game-card__title {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--text-primary);
-  margin-bottom: 0 !important;
+.game-card__fallback {
+  height: 68px;
+  width: 68px;
+}
+
+.game-card__title.MuiTypography-root {
+  margin: 0;
+  padding-inline: 4px;
+  color: var(--ui-fg);
+  overflow-wrap: anywhere;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.25;
 }
 
 .game-card__chip.MuiChip-root {
-  width: fit-content;
-  background: rgba(93, 122, 158, 0.18);
-  color: var(--text-primary);
-  border: 1px solid rgba(93, 122, 158, 0.28);
-  align-self: flex-start;
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  height: 20px;
+  color: var(--ui-fg);
+  background: var(--ui-nav);
+  font-size: 0.7rem;
+
+  .MuiChip-label {
+    padding-inline: 6px;
+  }
 }
 
 .game-card__content.MuiCardContent-root {
-  flex-grow: 1;
-  width: 100%;
-  padding-top: 0;
-  padding-bottom: $spacing-md !important;
-}
-
-.game-card__progress-wrap {
-  width: 100%;
-  margin-bottom: $spacing-sm;
-}
-
-.game-card__progress-header {
   display: flex;
-  justify-content: space-between;
-  gap: $spacing-sm;
-  margin-bottom: $spacing-xs;
-  flex-wrap: wrap;
-}
+  flex-grow: 1;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  padding: 4px 13px 9px;
 
-.game-card__muted {
-  color: var(--text-secondary) !important;
-}
-
-.game-card__progress.MuiLinearProgress-root {
-  height: 10px;
-  border-radius: 999px;
-  background: var(--progress-bg);
-
-  .MuiLinearProgress-bar {
-    background: var(--accent-color);
-    border-radius: 999px;
+  &:last-child {
+    padding-bottom: 9px;
   }
 }
 
 .game-card__achievements.MuiGrid-root {
-  justify-content: center;
-  align-content: flex-start;
+  align-items: center;
+  gap: 4px;
+  min-height: 20px;
+  margin-top: auto;
+  margin-bottom: 3px;
 }
 
 .game-card__avatar.MuiAvatar-root,
 .game-card__avatar:not(.MuiAvatar-root) {
-  width: 32px;
-  height: 32px;
-  border: 1px solid rgba(93, 122, 158, 0.25);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  display: block;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--ui-line);
+  border-radius: 4px;
+  background: var(--ui-raised);
+}
+
+.game-card__achievement--locked {
+  filter: grayscale(1);
+  opacity: .65;
+}
+
+.game-card__progress-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  margin-bottom: 4px;
+}
+
+.game-card__muted.MuiTypography-root,
+.game-card__percent.MuiTypography-root,
+.game-card__last-launch.MuiTypography-root {
+  font-size: 0.78rem;
+  line-height: 1.2;
+}
+
+.game-card__muted.MuiTypography-root,
+.game-card__last-launch.MuiTypography-root {
+  color: var(--ui-muted);
+}
+
+.game-card__last-launch.MuiTypography-root {
+  display: block;
+  margin-top: 6px;
+  font-size: .69rem;
+}
+
+.game-card__percent.MuiTypography-root {
+  color: var(--ui-accent);
+  font-weight: 600;
+}
+
+.game-card__progress.MuiLinearProgress-root {
+  height: 5px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: var(--ui-line);
+
+  .MuiLinearProgress-bar {
+    border-radius: 999px;
+    background: var(--ui-accent);
+  }
+}
+
+.game-card--complete {
+  .game-card__percent.MuiTypography-root {
+    color: var(--ui-success);
+  }
+
+  .game-card__progress.MuiLinearProgress-root .MuiLinearProgress-bar {
+    background: var(--ui-success);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-card.MuiCard-root,
+  .game-card__progress .MuiLinearProgress-bar {
+    transition: none;
+  }
 }

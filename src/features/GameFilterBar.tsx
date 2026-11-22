@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { FaArrowDown, FaArrowUp } from 'react-icons/fa';
 import IdKeyInput from '../components/IdKeyInput';
 import { useClickOutside } from '../hooks/useClickOutside';
 import { COMPLETION_FILTER_OPTIONS, SORTING_OPTIONS, TIME_FILTER_OPTIONS } from '../constants/gameFilters';
@@ -140,8 +141,6 @@ export function GameFilterBar ({ filters, onFilterChange }: Readonly<GameFilterB
             onClick={() => setCompletedFilterDropdownOpen(!completedFilterDropdownOpen)}
             aria-expanded={completedFilterDropdownOpen}
           >
-            // Use the filter value itself as the translation key, matching the option
-            // list rendered just below.
             {selectedCompletionFilterOption ? t(selectedCompletionFilterOption) : t('CompletedFilter')}
           </button>
           {completedFilterDropdownOpen && (
@@ -163,9 +162,14 @@ export function GameFilterBar ({ filters, onFilterChange }: Readonly<GameFilterB
             </ul>
           )}
         </div>
-        <button type="button" className="arrows-container-light" onClick={handleToggleArrows}>
-          <div className={filters.desc ? 'arrow activate' : 'arrow'}>&#x25B2;</div>
-          <div className={filters.desc ? 'arrow' : 'arrow activate'}>&#x25BC;</div>
+        <button
+          type="button"
+          className="arrows-container-light"
+          onClick={handleToggleArrows}
+          aria-label={t('SortBy')}
+          aria-pressed={filters.desc}
+        >
+          {filters.desc ? <FaArrowDown aria-hidden="true" /> : <FaArrowUp aria-hidden="true" />}
         </button>
       </div>
     </div>

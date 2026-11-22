@@ -1,162 +1,106 @@
 import React, { useMemo, useState } from 'react';
-import { ResponsiveLine, LineSeries, SliceTooltipProps } from '@nivo/line';
+import { LineSeries, ResponsiveLine, SliceTooltipProps } from '@nivo/line';
+import { useTranslation } from 'react-i18next';
 import { HistogramTooltip } from './HistogramTooltip';
 import '../styles/scss/Histogram.scss';
 
+const WINDOW_SIZE = 30;
+
 interface HistogramProps {
-  data: Array<{
-    name: string | number;
-    count: number;
-  }>;
-  onClick?: any;
+  data: Array<{ name: string | number; count: number }>;
+  onClick?: (event: { activeLabel: string }) => void;
   yLabel?: string;
+  xLabel?: string;
+  percent?: boolean;
 }
 
-interface HistogramChartProps {
-  data: LineSeries[];
-  onClick?: any;
-  yLabel?: string;
-}
-
-const HistogramChart: React.FC<HistogramChartProps> = ({ data, onClick, yLabel }) => {
-  const slicing = ({ slice }: SliceTooltipProps<LineSeries>) => <HistogramTooltip slice={slice} yLabel={yLabel} />;
-  const handlePointClick = (point: any) => {
-    if (!onClick) return;
-    const label = point.points[0].data.x
-    if (label == null) return;
-    onClick({ activeLabel: String(label), raw: point });
-  };
-  return (
-    <ResponsiveLine
-      data={data}
-      onClick={handlePointClick}
-      curve="monotoneX"
-      margin={{ top: 35, right: 110, bottom: 115, left: 60 }}
-      xScale={{ type: 'point' }}
-      yScale={{
-        type: 'linear',
-        min: 'auto',
-        max: 'auto',
-        stacked: false,
-        reverse: false
-      }}
-      yFormat=" >-.2f"
-      axisTop={null}
-      axisRight={null}
-      axisBottom={{
-        tickSize: 5,
-        tickPadding: 5,
-        tickRotation: 0,
-        legend: 'Date',
-        legendOffset: 46,
-        legendPosition: 'middle'
-      }}
-      axisLeft={{
-        tickSize: 5,
-        tickPadding: 5,
-        tickRotation: 0,
-        legend: yLabel,
-        legendOffset: -40,
-        legendPosition: 'middle'
-      }}
-      enableGridX={false}
-      enableGridY={false}
-      pointSize={4}
-      pointColor={{ theme: 'background' }}
-      pointBorderWidth={2}
-      pointBorderColor={{ from: 'serieColor' }}
-      pointLabelYOffset={-12}
-      useMesh={true}
-      enableSlices="x"
-      sliceTooltip={slicing}
-      theme={{
-        text: { color: 'var(--text-primary)' },
-        axis: {
-          domain: {
-            line: {
-              stroke: 'var(--text-primary)'
-            }
-          },
-          ticks: {
-            line: {
-              stroke: 'var(--text-primary)',
-              strokeWidth: 1
-            },
-            text: {
-              fill: 'var(--text-primary)'
-            }
-          },
-          legend: {
-            text: {
-              fill: 'var(--text-primary)'
-            }
-          }
-        },
-        legends: {
-          text: {
-            fill: 'var(--text-primary)'
-          }
-        },
-        tooltip: {
-          container: {
-            background: 'var(--bg-secondary)',
-            color: 'var(--text-primary)'
-          }
-        }
-      }}
-    />
-  );
-};
-
-const Histogram: React.FC<HistogramProps> = ({ data, onClick, yLabel = 'Count' }) => {
+const Histogram: React.FC<HistogramProps> = ({ data, onClick, yLabel, xLabel, percent = false }) => {
+  const { t, i18n } = useTranslation();
   const [startIndex, setStartIndex] = useState(0);
-  const windowSize = 30;
-
-  const transformedData: LineSeries[] = useMemo(
-    () => [
-      {
-        id: 'histogram',
-        data: data.map((item) => ({ x: item.name, y: item.count }))
-      }
-    ],
-    [data]
+  const maxStartIndex = Math.max(0, data.length - WINDOW_SIZE);
+  const firstIndex = Math.min(startIndex, maxStartIndex);
+  const effectiveXLabel = xLabel ?? t('date');
+  const effectiveYLabel = yLabel ?? t('count');
+  const language = i18n.resolvedLanguage === 'russian' || i18n.language === 'russian' ? 'ru' : 'en';
+  const dateFormatter = useMemo(
+    () => new Intl.DateTimeFormat(language, { day: 'numeric', month: 'short', timeZone: 'UTC' }),
+    [language]
   );
 
-  const visibleData = useMemo(
-    () => [
-      {
-        ...transformedData[0],
-        data: transformedData[0].data.slice(startIndex, startIndex + windowSize)
-      }
-    ],
-    [startIndex, transformedData]
-  );
+  const visibleData = useMemo(() => data.slice(firstIndex, firstIndex + WINDOW_SIZE), [data, firstIndex]);
+  const series = useMemo<LineSeries[]>(() => [{
+    id: 'histogram',
+    data: visibleData.map(({ name, count }) => ({ x: name, y: count }))
+  }], [visibleData]);
 
-  const leftValue = data[startIndex]?.name || '';
-  const rightValue =
-    data[Math.min(startIndex + windowSize - 1, data.length - 1)]?.name || '';
-
-  const handleSliderChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    setStartIndex(Number.parseInt(event.target.value));
+  const label = (value?: Date | string | number) => {
+    if (value instanceof Date) return dateFormatter.format(value);
+    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}(?:$|T)/.test(value)) return value ?? '';
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? value : dateFormatter.format(date);
   };
+  const leftValue = label(visibleData[0]?.name);
+  const rightValue = label(visibleData[visibleData.length - 1]?.name);
+  const stride = Math.max(1, Math.ceil(visibleData.length / 8));
+  const ticks = visibleData.filter((_, index) => index % stride === 0).map(({ name }) => name);
+  const sliderStyle = { '--histogram-position': `${maxStartIndex > 0 ? firstIndex * 100 / maxStartIndex : 0}%` } as React.CSSProperties;
+
+  const slicing = ({ slice }: SliceTooltipProps<LineSeries>) => (
+    <HistogramTooltip slice={slice} xLabel={effectiveXLabel} yLabel={effectiveYLabel} />
+  );
+
+  if (!data.length) return <div className="chart-state" role="status">{t('noAchievements')}</div>;
 
   return (
     <div className="histogram">
-      {data.length > windowSize && (
+      {maxStartIndex > 0 && (
         <div className="histogram-slider">
-          <span className="histogram-slider-left-value">{leftValue}</span>
+          <span>{leftValue}</span>
           <input
             className="histogram-slider-range"
             type="range"
-            min="0"
-            max={Math.max(data.length - windowSize, 0)}
-            value={startIndex}
-            onChange={handleSliderChange}
+            min={0}
+            max={maxStartIndex}
+            value={firstIndex}
+            onChange={event => setStartIndex(event.currentTarget.valueAsNumber)}
+            aria-label={t('statsRangeSlider')}
+            aria-valuetext={`${leftValue} – ${rightValue}`}
+            style={sliderStyle}
           />
-          <span className="histogram-slider-right-value">{rightValue}</span>
+          <span>{rightValue}</span>
         </div>
       )}
-      <HistogramChart data={visibleData} onClick={onClick} yLabel={yLabel} />
+      <div className="histogram-plot">
+        <ResponsiveLine
+          data={series}
+          onClick={onClick && (datum => {
+            const point = 'points' in datum ? datum.points[0] : datum;
+            if (point?.data.x != null) onClick({ activeLabel: String(point.data.x) });
+          })}
+          curve="monotoneX"
+          margin={{ top: 12, right: 26, bottom: 52, left: 56 }}
+          xScale={{ type: 'point' }}
+          yScale={{ type: 'linear', min: percent ? 'auto' : 0, max: 'auto' }}
+          xFormat={value => String(label(value))}
+          yFormat={value => `${Number(value).toLocaleString(language, { maximumFractionDigits: 2 })}${percent ? '%' : ''}`}
+          axisBottom={{ tickValues: ticks, tickSize: 0, tickPadding: 9, format: label, legend: effectiveXLabel, legendOffset: 38, legendPosition: 'middle' }}
+          axisLeft={{ tickValues: 4, tickSize: 0, tickPadding: 8, format: value => percent ? `${value}%` : value, legend: effectiveYLabel, legendOffset: -44, legendPosition: 'middle' }}
+          enableGridX={false}
+          gridYValues={4}
+          colors={[percent ? 'var(--ui-success)' : 'var(--ui-accent)']}
+          lineWidth={2.5}
+          pointSize={5}
+          pointColor={percent ? 'var(--ui-success)' : 'var(--ui-accent)'}
+          animate={false}
+          enableSlices="x"
+          sliceTooltip={slicing}
+          theme={{
+            text: { fill: 'var(--ui-muted)', fontSize: 12 },
+            axis: { legend: { text: { fill: 'var(--ui-muted)' } } },
+            grid: { line: { stroke: 'var(--ui-line)' } }
+          }}
+        />
+      </div>
     </div>
   );
 };

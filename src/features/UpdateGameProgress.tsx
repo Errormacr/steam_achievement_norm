@@ -1,9 +1,11 @@
 import React from 'react';
+import { Button, LinearProgress } from '@mui/material';
 import { useTranslation } from 'react-i18next';
-import '../styles/scss/UpdateGameProgress.scss';
-import CircularProgressSVG from '../components/CircularProgressSVG';
+import AppDialog from '../components/AppDialog';
 
 interface UpdateProgressProps {
+  open: boolean;
+  onClose: () => void;
   progress: {
     gameCount: number | null;
     finishedGameCount: number;
@@ -15,69 +17,46 @@ interface UpdateProgressProps {
   };
 }
 
-const StatusMessage: React.FC<{ message: string }> = ({ message }) => (
-  <div className="status-message">{message}</div>
-);
-
-const UpdateProgress: React.FC<UpdateProgressProps> = ({ progress }) => {
+const UpdateProgress: React.FC<UpdateProgressProps> = ({ open, onClose, progress }) => {
   const { t } = useTranslation();
   const { gameCount, finishedGameCount, updatedGames, updateErrors, isError, isConnected, progressPercent } = progress;
 
-  const renderContent = () => {
-    if (!isConnected && !isError) {
-      return <StatusMessage message={t('connecting')} />;
-    }
-
-    if (isError && gameCount === null) {
-      return (
-        <div>
-          <StatusMessage message={t('connectionError')} />
-          {updateErrors.length > 0 && (
-            <ul className="updated-games-list">
-              {updateErrors.map((error, index) => (
-                <li key={`${error}_update_error_${index}`} className="list-item">{error}</li>
-              ))}
-            </ul>
-          )}
-        </div>
-      );
-    }
-
-    if (gameCount === null) {
-      return <StatusMessage message={t('loading')} />;
-    }
-
-    if (gameCount === 0) {
-      return <StatusMessage message={t('noGames')} />;
-    }
-
-    return (
-      <div className="progress-container">
-        <div className="progress-circular">
-            <CircularProgressSVG percent={progressPercent} size={150} strokeWidth={10} />
-        </div>
-        <div className="progress-header">
-          <p>
-            {t('finishedUpdate')} {finishedGameCount} {t('ofUpdated')} {gameCount}
-          </p>
-        </div>
-        <ul className="updated-games-list">
-          {updatedGames.length > 0 &&
-            updatedGames.map((game, index) => (
-              <li key={`${game}_updated_${index}`} className="list-item">{game}</li>
-            ))}
-        </ul>
-      </div>
-    );
-  };
+  let message = t('loading');
+  if (!isConnected) {
+    message = t(isError ? 'connectionError' : 'connecting');
+  } else if (gameCount === 0) {
+    message = t('noGames');
+  } else if (gameCount !== null) {
+    message = [t('finishedUpdate'), finishedGameCount, t('ofUpdated'), gameCount].join(' ');
+  }
 
   return (
-    <div className="update-progress-container">
-      <div className="update-progress">
-        <h3>{t('updateProgressTitle')}</h3>
-        {renderContent()}
-      </div>
-    </div>
+    <AppDialog
+      open={open}
+      onClose={onClose}
+      title={t('updateProgressTitle')}
+      actions={<Button onClick={onClose}>{t('Close')}</Button>}
+    >
+      <p className="app-dialog__feedback" role="status">{message}</p>
+      {gameCount !== 0 && !(!isConnected && isError) && (
+        <LinearProgress
+          className="app-dialog__progress"
+          variant={gameCount === null ? 'indeterminate' : 'determinate'}
+          value={Math.min(100, Math.max(0, progressPercent))}
+          aria-label={t('updateProgressTitle')}
+        />
+      )}
+      {updatedGames.length > 0 && (
+        <ul className="app-dialog__progress-list">
+          {updatedGames.map((game, index) => <li key={game + index}>{game}</li>)}
+        </ul>
+      )}
+      {updateErrors.length > 0 && (
+        <ul className="app-dialog__feedback app-dialog__progress-list" role="alert">
+          {updateErrors.map((error, index) => <li key={error + index}>{error}</li>)}
+        </ul>
+      )}
+    </AppDialog>
   );
 };
 

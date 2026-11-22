@@ -1,7 +1,9 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import GameButton from '../components/GameButton';
 import '../styles/scss/DashboardWidgets.scss';
+
+type DateUnit = 'day' | 'month' | 'year';
+type DatePreset = 'month' | 'year' | '5years';
 
 interface DateRangeControlsProps {
   startDate: string;
@@ -10,71 +12,114 @@ interface DateRangeControlsProps {
   onEndDateChange: (date: string) => void;
 }
 
+function shiftDate(value: string, amount: number, unit: DateUnit): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+
+  if (unit === 'day') {
+    date.setUTCDate(date.getUTCDate() + amount);
+  } else {
+    const day = date.getUTCDate();
+    date.setUTCDate(1);
+    date.setUTCMonth(date.getUTCMonth() + (unit === 'month' ? amount : amount * 12));
+    const monthEnd = new Date(date);
+    monthEnd.setUTCMonth(date.getUTCMonth() + 1, 0);
+    date.setUTCDate(Math.min(day, monthEnd.getUTCDate()));
+  }
+
+  return date.toISOString().slice(0, 10);
+}
+
+export function getDateRange(preset: DatePreset) {
+  const endDate = new Date().toISOString().slice(0, 10);
+  const startDate = shiftDate(endDate, preset === '5years' ? -5 : -1, preset === 'month' ? 'month' : 'year');
+  return { startDate, endDate };
+}
+
+const presets = [
+  { id: 'month', label: 'month' },
+  { id: 'year', label: 'year' },
+  { id: '5years', label: '5 years' }
+] as const;
+
+const back = [
+  { unit: 'year', label: 'shiftYearBack', icon: '‹‹‹' },
+  { unit: 'month', label: 'shiftMonthBack', icon: '‹‹' },
+  { unit: 'day', label: 'shiftDayBack', icon: '‹' }
+] as const;
+
+const forward = [
+  { unit: 'day', label: 'shiftDayForward', icon: '›' },
+  { unit: 'month', label: 'shiftMonthForward', icon: '››' },
+  { unit: 'year', label: 'shiftYearForward', icon: '›››' }
+] as const;
+
 export const DateRangeControls: React.FC<DateRangeControlsProps> = ({
   startDate,
   endDate,
   onStartDateChange,
-  onEndDateChange,
+  onEndDateChange
 }) => {
   const { t } = useTranslation();
+  const hasDates = Boolean(startDate && endDate);
 
-  const handleDateShift = (amount: number, unit: 'day' | 'month' | 'year') => {
-    const newStartDate = new Date(startDate);
-    const newEndDate = new Date(endDate);
-
-    if (unit === 'day') {
-      newStartDate.setDate(newStartDate.getDate() + amount);
-      newEndDate.setDate(newEndDate.getDate() + amount);
-    } else if (unit === 'month') {
-      newStartDate.setMonth(newStartDate.getMonth() + amount);
-      newEndDate.setMonth(newEndDate.getMonth() + amount);
-    } else if (unit === 'year') {
-      newStartDate.setFullYear(newStartDate.getFullYear() + amount);
-      newEndDate.setFullYear(newEndDate.getFullYear() + amount);
-    }
-
-    onStartDateChange(newStartDate.toISOString().split('T')[0]);
-    onEndDateChange(newEndDate.toISOString().split('T')[0]);
-  };
-
-  const setDisplayRange = (unit: 'month' | 'year' | '5years') => {
-    const newEndDate = new Date();
-    const newStartDate = new Date();
-
-    if (unit === 'month') {
-      newStartDate.setMonth(newStartDate.getMonth() - 1);
-    } else if (unit === 'year') {
-      newStartDate.setFullYear(newStartDate.getFullYear() - 1);
-    } else if (unit === '5years') {
-      newStartDate.setFullYear(newStartDate.getFullYear() - 5);
-    }
-
-    onStartDateChange(newStartDate.toISOString().split('T')[0]);
-    onEndDateChange(newEndDate.toISOString().split('T')[0]);
-  };
+  const shiftButtons = (buttons: typeof back | typeof forward, amount: -1 | 1) => (
+    <div className="date-range-controls__shifts">
+      {buttons.map(({ unit, label, icon }) => (
+        <button
+          type="button"
+          className="stats-control stats-control--icon"
+          id={`shift-${unit}-${amount < 0 ? 'back' : 'forward'}`}
+          key={unit}
+          title={t(label)}
+          aria-label={t(label)}
+          disabled={!hasDates}
+          onClick={() => {
+            onStartDateChange(shiftDate(startDate, amount, unit));
+            onEndDateChange(shiftDate(endDate, amount, unit));
+          }}
+        >
+          {icon}
+        </button>
+      ))}
+    </div>
+  );
 
   return (
     <div className="date-range-controls">
       <div className="date-range-controls__row">
-        <GameButton onClick={() => setDisplayRange('month')} id={'set-range-month'} text={t('month')} additionalClass="date-range-controls__button" />
-        <GameButton onClick={() => setDisplayRange('year')} id={'set-range-year'} text={t('year')} additionalClass="date-range-controls__button" />
-        <GameButton onClick={() => setDisplayRange('5years')} id={'set-range-5years'} text={t('5 years')} additionalClass="date-range-controls__button" />
+        {presets.map(({ id, label }) => {
+          const range = getDateRange(id);
+          return (
+            <button
+              type="button"
+              className="stats-control"
+              id={`set-range-${id}`}
+              key={id}
+              aria-pressed={startDate === range.startDate && endDate === range.endDate}
+              onClick={() => {
+                onStartDateChange(range.startDate);
+                onEndDateChange(range.endDate);
+              }}
+            >
+              {t(label)}
+            </button>
+          );
+        })}
       </div>
       <div className="date-range-controls__row">
-        <GameButton onClick={() => handleDateShift(-1, 'year')} title={t('shiftYearBack')} id={'shift-year-back'} text={'<<<'} additionalClass="date-range-controls__button" />
-        <GameButton onClick={() => handleDateShift(-1, 'month')} title={t('shiftMonthBack')} id={'shift-month-back'} text={'<<'} additionalClass="date-range-controls__button" />
-        <GameButton onClick={() => handleDateShift(-1, 'day')} title={t('shiftDayBack')} id={'shift-day-back'} text={'<'} additionalClass="date-range-controls__button" />
-        <div className="date-range-controls__field">
-          <label htmlFor="startDate">{t('from')}: </label>
-          <input type="date" id="startDate" value={startDate} onChange={e => onStartDateChange(e.target.value)} className="dateInput date-range-controls__input" />
+        {shiftButtons(back, -1)}
+        <div className="date-range-controls__fields">
+          <label className="date-range-controls__field">
+            <span>{t('from')}</span>
+            <input type="date" id="startDate" value={startDate} max={endDate || undefined} onChange={e => onStartDateChange(e.target.value)} />
+          </label>
+          <label className="date-range-controls__field">
+            <span>{t('to')}</span>
+            <input type="date" id="endDate" value={endDate} min={startDate || undefined} onChange={e => onEndDateChange(e.target.value)} />
+          </label>
         </div>
-        <div className="date-range-controls__field">
-          <label htmlFor="endDate">{t('to')}: </label>
-          <input type="date" id="endDate" value={endDate} onChange={e => onEndDateChange(e.target.value)} className="dateInput date-range-controls__input" />
-        </div>
-        <GameButton onClick={() => handleDateShift(1, 'day')} title={t('shiftDayForward')} id={'shift-day-forward'} text={'>'} additionalClass="date-range-controls__button" />
-        <GameButton onClick={() => handleDateShift(1, 'month')} title={t('shiftMonthForward')} id={'shift-month-forward'} text={'>>'} additionalClass="date-range-controls__button" />
-        <GameButton onClick={() => handleDateShift(1, 'year')} title={t('shiftYearForward')} id={'shift-year-forward'} text={'>>>'} additionalClass="date-range-controls__button" />
+        {shiftButtons(forward, 1)}
       </div>
     </div>
   );

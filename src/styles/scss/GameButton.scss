@@ -1,20 +1,22 @@
-@use './variables' as *;
-
 .gameButton {
-    background: transparent;
-    max-height: 2rem;
-    color: var(--text-header);
-    border: none;
-    margin-right: $spacing-lg;
-    padding: $spacing-xs $spacing-sm;
-    border-radius: $border-radius-sm;
-    font-size: 16px;
-    font-weight: bold;
-    text-transform: uppercase;
-    box-shadow: var(--card-shadow);
-    cursor: pointer;
-    transition: background-color $transition-normal;
-    &:hover {
-        background-color: var(--hover-bg);
-    }
+  min-height: 42px;
+  padding: 7px 14px;
+  border: 1px solid var(--ui-line);
+  border-radius: 8px;
+  background: var(--ui-raised);
+  color: var(--ui-fg);
+  font: inherit;
+  font-size: .875rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--ui-surface);
+    border-color: var(--ui-subtle);
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: .55;
+  }
 }

@@ -35,6 +35,7 @@ const AchRareHistogram: React.FC<AchRareHistogramProps> = ({ gameAppid }) => {
                   navigate(`/Achievements/${min}/${max}/undefined/Stats${addUrl}`);
                 }}
                 data={data}
+                xLabel={t('statsPlayerPercent')}
                 yLabel={t('count')}
                 />
   );

@@ -1,7 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import Portal from '../components/Portal';
-import GameButton from '../components/GameButton';
+import { Dialog, DialogActions, DialogContent, DialogTitle } from '@mui/material';
 import '../styles/scss/DashboardWidgets.scss';
 
 interface GameSelectionModalProps {
@@ -56,25 +55,35 @@ export const GameSelectionModal: React.FC<GameSelectionModalProps> = ({
     setTempSelectedGames(prev => prev.filter(name => !filteredGames.includes(name)));
   };
 
-  if (!isOpen) return null;
-
   return (
-    <Portal>
-      <div className="modal-overlay">
-        <div className="modal-content">
-          <h3>{t('selectGames')}</h3>
+    <Dialog
+      className="selection-modal"
+      open={isOpen}
+      onClose={onClose}
+      fullWidth
+      maxWidth="sm"
+      aria-labelledby="select-games-title"
+    >
+      <DialogTitle id="select-games-title">{t('selectGames')}</DialogTitle>
+      <DialogContent>
           <input
+            autoFocus
             type="text"
-            placeholder={t('searchGames')}
+            placeholder={t('SearchGames')}
+            aria-label={t('SearchGames')}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="selection-modal__search"
           />
-          <div className="modal-actions selection-modal__actions">
-            <GameButton onClick={handleSelectAllFiltered} id={'select-all-filtered'} text={t('selectAllVisible')} additionalClass="date-range-controls__button" />
-            <GameButton onClick={handleDeselectAllFiltered} id={'deselect-all-filtered'} text={t('deselectAllVisible')} additionalClass="date-range-controls__button" />
+          <div className="selection-modal__actions">
+            <button type="button" className="stats-control" onClick={handleSelectAllFiltered} id="select-all-filtered">
+              {t('selectAllVisible')}
+            </button>
+            <button type="button" className="stats-control" onClick={handleDeselectAllFiltered} id="deselect-all-filtered">
+              {t('deselectAllVisible')}
+            </button>
           </div>
-          <div className="modal-scrollable-content">
+          <div className="selection-modal__options">
             {filteredGames.map(gameName => (
               <label key={gameName} className="selection-modal__option">
                 <input
@@ -86,12 +95,11 @@ export const GameSelectionModal: React.FC<GameSelectionModalProps> = ({
               </label>
             ))}
           </div>
-          <div className="modal-actions">
-            <GameButton onClick={handleApplySelection} id={'apply-selection'} text={t('apply')} additionalClass="date-range-controls__button" />
-            <GameButton onClick={onClose} id={'cancel-selection'} text={t('cancel')} additionalClass="date-range-controls__button" />
-          </div>
-        </div>
-      </div>
-    </Portal>
+      </DialogContent>
+      <DialogActions>
+        <button type="button" className="stats-control" onClick={onClose} id="cancel-selection">{t('cancel')}</button>
+        <button type="button" className="stats-control stats-control--accent" onClick={handleApplySelection} id="apply-selection">{t('apply')}</button>
+      </DialogActions>
+    </Dialog>
   );
 };

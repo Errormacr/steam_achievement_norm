@@ -1,7 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Box, Button, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
+import { Box, Button, ToggleButton, ToggleButtonGroup } from '@mui/material';
 import { Update } from '@mui/icons-material';
 import '../styles/scss/ActionBar.scss';
 
@@ -52,22 +52,18 @@ const ActionBar: React.FC<ActionBarProps> = ({
         </Button>
       </Box>
 
-      <Box className="action-bar__filter-panel">
-        <Typography variant="caption" className="action-bar__filter-title">
-          {t('CompletedFilter')}
-        </Typography>
-        <ToggleButtonGroup
-          className="action-bar__toggle-group"
-          exclusive
-          value={String(unlockedFilter)}
-          onChange={onUnlockedFilterChange}
-          size="medium"
-        >
-          <ToggleButton value="-1">{t('AllAChInGameSort')}</ToggleButton>
-          <ToggleButton value="1">{t('GainedAchSort')}</ToggleButton>
-          <ToggleButton value="0">{t('NonGainedAchSort')}</ToggleButton>
-        </ToggleButtonGroup>
-      </Box>
+      <ToggleButtonGroup
+        className="action-bar__toggle-group"
+        aria-label={t('CompletedFilter')}
+        exclusive
+        value={String(unlockedFilter)}
+        onChange={onUnlockedFilterChange}
+        size="medium"
+      >
+        <ToggleButton value="-1">{t('AllAChInGameSort')}</ToggleButton>
+        <ToggleButton value="1">{t('GainedAchSort')}</ToggleButton>
+        <ToggleButton value="0">{t('NonGainedAchSort')}</ToggleButton>
+      </ToggleButtonGroup>
     </Box>
   );
 };

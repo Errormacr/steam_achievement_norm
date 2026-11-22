@@ -103,10 +103,12 @@ export const AchievementFilterBar: React.FC<AchievementFilterBarProps> = ({
       />
       <button
         className="arrows-container"
+        type="button"
+        aria-label={t('SortDirection')}
+        aria-pressed={desc}
         onClick={() => handleFilterChange(filters, onFilterChange, { desc: !desc })}
       >
-        <div className={desc ? 'arrow activate' : 'arrow'}>&#x25B2;</div>
-        <div className={desc ? 'arrow' : 'arrow activate'}>&#x25BC;</div>
+        <span className="arrow" aria-hidden="true">{desc ? '↓' : '↑'}</span>
       </button>
     </div>
   );

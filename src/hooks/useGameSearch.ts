@@ -1,33 +1,34 @@
-import { useState } from 'react';
-import { useDebouncyEffect } from 'use-debouncy';
+import { useEffect, useState } from 'react';
 import { ApiService } from '../services/api.services';
 import { Game } from '../types';
-import { toast } from 'react-toastify';
 
 export const useGameSearch = (appid: string) => {
-  const [gamename, setGamename] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [result, setResult] = useState<{ appid: string; gamename: string } | null>(null);
 
-  useDebouncyEffect(() => {
-    const fetchGame = async () => {
-      if (!appid) {
-        setGamename('');
-        return;
-      }
-      setLoading(true);
+  useEffect(() => {
+    setResult(null);
+    if (!appid) return;
+
+    let cancelled = false;
+    const timer = setTimeout(async () => {
       try {
         const game = await ApiService.get<Game>(`steam-api/game-by-appid/${appid}`);
-        setGamename(game?.gamename || '');
-      } catch (error) {
-        setGamename('');
-        toast.error(error.message);
-      } finally {
-        setLoading(false);
+        if (!cancelled) setResult({ appid, gamename: game?.gamename || '' });
+      } catch {
+        if (!cancelled) setResult({ appid, gamename: '' });
       }
+    }, 1000);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
     };
+  }, [appid]);
 
-    fetchGame();
-  }, 1000, [appid]);
-
-  return { gamename, loading };
+  const match = result?.appid === appid ? result : null;
+  return {
+    gamename: match?.gamename ?? '',
+    loading: Boolean(appid && !match),
+    notFound: Boolean(match && !match.gamename)
+  };
 };

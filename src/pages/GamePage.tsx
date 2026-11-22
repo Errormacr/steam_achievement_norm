@@ -3,12 +3,13 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { I18nextProvider, useTranslation } from 'react-i18next';
 import { ArrowBack } from '@mui/icons-material';
 import i18n from 'i18next';
-import { Container, Box, IconButton } from '@mui/material';
+import { Container, Button } from '@mui/material';
 import GameHeader from '../components/GameHeader';
 import ActionBar from '../components/ActionBar';
 import { useGameData } from '../hooks/useGameData';
 import AchievementsDisplay from '../features/AchievementsDisplay';
 import '../styles/scss/PageShell.scss';
+import '../styles/scss/GamePage.scss';
 
 const GamePage: React.FC = () => {
   const { t } = useTranslation();
@@ -58,35 +59,32 @@ const GamePage: React.FC = () => {
 
   return (
     <I18nextProvider i18n={i18n}>
-      <Container maxWidth={false} className="page-shell">
-        <IconButton
-          className="page-shell__back"
-          aria-label={t('Back')}
-          onClick={handleBack}
-        >
-          <ArrowBack />
-        </IconButton>
-        <GameHeader game={game} />
-        <ActionBar
-          gameAppid={game.appid}
-          onUpdate={fetchUpdatedGameData}
-          onToggleView={handleToggleView}
-          unlockedFilter={unlockedFilter}
-          onUnlockedFilterChange={handleUnlockedFilterChange}
-        />
-        <Box>
-          {loaded && (game.appid !== 0) &&
-              <AchievementsDisplay
-                  tableOrBox={tableOrBox}
-                  minPercent={0}
-                  maxPercent={100}
-                  date={undefined }
-                  appid={game.appid}
-                  unlocked={unlockedFilter}
-                  all={false}
-              />
-         }
-        </Box>
+      <Container maxWidth={false} disableGutters className="page-shell game-page">
+        <Button className="game-page__back" startIcon={<ArrowBack />} onClick={handleBack}>
+          {backWindow === 'main' ? t('Profile') : t('Games')}
+        </Button>
+        {loaded && game.appid !== 0 ? (
+          <>
+            <GameHeader key={game.appid} game={game} />
+            <ActionBar
+              gameAppid={game.appid}
+              onUpdate={fetchUpdatedGameData}
+              onToggleView={handleToggleView}
+              unlockedFilter={unlockedFilter}
+              onUnlockedFilterChange={handleUnlockedFilterChange}
+            />
+            <AchievementsDisplay
+              tableOrBox={tableOrBox}
+              minPercent={0}
+              maxPercent={100}
+              appid={game.appid}
+              unlocked={unlockedFilter}
+              all={false}
+            />
+          </>
+        ) : (
+          <p className="achievement-feedback" role="status">{t(loaded ? 'noAchievements' : 'loading')}</p>
+        )}
       </Container>
     </I18nextProvider>
   );

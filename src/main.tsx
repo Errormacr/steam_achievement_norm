@@ -1,6 +1,6 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, HashRouter, Route, Routes } from 'react-router-dom';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
 
@@ -16,11 +16,25 @@ import './index.css';
 
 const darkTheme = createTheme({
   palette: {
-    mode: 'dark'
+    mode: 'dark',
+    primary: { main: '#75c9f5', contrastText: '#0d1b24' },
+    background: { default: '#0e141b', paper: '#172330' },
+    text: { primary: '#f0f5fa', secondary: '#a8b9c9' },
+    divider: '#2c3e50',
+    success: { main: '#83e5ba' }
+  },
+  typography: {
+    fontFamily: 'var(--ui-font)',
+    fontWeightMedium: 600
+  },
+  shape: { borderRadius: 8 },
+  components: {
+    MuiButton: { styleOverrides: { root: { textTransform: 'none' } } }
   }
 });
 
 const rootElement = document.getElementById('root');
+const Router = window.location.protocol === 'file:' ? HashRouter : BrowserRouter;
 
 if (!rootElement) {
   throw new Error('Root element #root was not found in index.html');

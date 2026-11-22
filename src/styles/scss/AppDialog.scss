@@ -1,0 +1,210 @@
+.app-dialog {
+  .MuiBackdrop-root {
+    background: rgb(8 13 20 / 72%);
+  }
+
+  .MuiDialog-paper {
+    width: min(520px, calc(100% - 32px));
+    max-height: calc(100% - 32px);
+    margin: 16px;
+    border: 1px solid var(--ui-line);
+    border-radius: 16px;
+    background: var(--ui-surface);
+    color: var(--ui-fg);
+    box-shadow: 0 24px 70px rgb(0 0 0 / 46%);
+  }
+
+  &__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 22px 24px 0;
+
+    .MuiDialogTitle-root {
+      padding: 0;
+      font-size: clamp(21px, 4vw, 27px);
+      font-weight: 600;
+      line-height: 1.25;
+    }
+
+    .MuiIconButton-root {
+      flex: none;
+      width: 36px;
+      height: 36px;
+      border: 1px solid var(--ui-line);
+      border-radius: 8px;
+      background: var(--ui-raised);
+      color: var(--ui-fg);
+    }
+  }
+
+  .app-dialog__content {
+    display: grid;
+    gap: 16px;
+    padding: 22px 24px 24px;
+  }
+
+  .app-dialog__actions {
+    flex-wrap: wrap;
+    padding: 0 24px 24px;
+    column-gap: 8px;
+    row-gap: 8px;
+
+    > :not(:first-of-type) {
+      margin-left: 0;
+    }
+  }
+
+  .MuiButton-root {
+    min-height: 44px;
+    padding: 8px 14px;
+    border: 1px solid var(--ui-line);
+    border-radius: 8px;
+    background: var(--ui-raised);
+    color: var(--ui-fg);
+    text-transform: none;
+
+    &:hover {
+      border-color: var(--ui-muted);
+    }
+  }
+
+  .MuiButton-contained {
+    border-color: transparent;
+    background: var(--ui-accent);
+    color: var(--ui-ink);
+    font-weight: 600;
+
+    &:hover {
+      background: var(--ui-accent);
+      color: var(--ui-ink);
+      filter: brightness(1.08);
+    }
+  }
+
+  .MuiButton-root.Mui-disabled,
+  .MuiIconButton-root.Mui-disabled {
+    opacity: .55;
+  }
+
+  :is(button, input, select):focus-visible {
+    outline: 2px solid var(--ui-accent);
+    outline-offset: 2px;
+  }
+
+  .app-dialog__field {
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+    color: var(--ui-muted);
+    font-size: 14px;
+    font-weight: 500;
+
+    :is(input, select) {
+      inline-size: 100%;
+      min-width: 0;
+      min-height: 44px;
+      padding: 8px 12px;
+      border: 1px solid var(--ui-line);
+      border-radius: 8px;
+      background: var(--ui-nav);
+      color: var(--ui-fg);
+      color-scheme: dark;
+      font: inherit;
+    }
+
+    input::placeholder {
+      color: var(--ui-muted);
+    }
+  }
+
+  .app-dialog__feedback {
+    margin: 0;
+    color: var(--ui-muted);
+    overflow-wrap: anywhere;
+  }
+
+  .app-dialog__feedback[role='alert'] {
+    color: var(--ui-danger, #ffb4ab);
+  }
+
+  .app-dialog__options,
+  .app-dialog__accounts {
+    display: grid;
+    gap: 8px;
+  }
+
+  .app-dialog__accounts {
+    max-height: 280px;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+  }
+
+  .app-dialog__account,
+  .app-dialog__preview {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    padding: 8px;
+    border: 1px solid var(--ui-line);
+    border-radius: 10px;
+    background: var(--ui-nav);
+    overflow-wrap: anywhere;
+  }
+
+  .app-dialog__account-select {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    padding: 4px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--ui-raised);
+    }
+  }
+
+  :is(.app-dialog__account, .app-dialog__preview) img {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 8px;
+    object-fit: cover;
+  }
+
+  .app-dialog__active-account {
+    display: block;
+    color: var(--ui-success);
+    font-size: 13px;
+  }
+
+  .app-dialog__progress {
+    height: 8px;
+    border-radius: 999px;
+    background: var(--ui-line);
+
+    .MuiLinearProgress-bar {
+      background: var(--ui-accent);
+    }
+  }
+
+  .app-dialog__progress-list {
+    max-height: 140px;
+    margin: 0;
+    padding-inline-start: 20px;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+  }
+}

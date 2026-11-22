@@ -1,174 +1,124 @@
 .dropdown-container {
-    position: relative;
-    margin-right: 1rem;
-    display: flex;
-    .reset-button {
-      position: absolute;
-      top: 50%;
-      left: -4px;
-      transform: translateY(-50%);
-      cursor: pointer;
-      height: 20px;
-      width: 20px;
-      background: transparent;
-      border: none;
-      padding: 0;
-      transition: transform 0.2s ease-in-out, color 0.2s ease-in-out;
-      z-index: 1001;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: var(--text-primary);
-
-      &:hover {
-        transform: translateY(-50%) scale(1.1);
-        color: var(--accent-color);
-      }
-
-      &:active {
-        transform: translateY(-50%) scale(0.9);
-      }
-    }
-
-    /* Стили для кнопки */
-    .dropdown-button {
-        background-color: #445974;
-        color: white;
-        border: none;
-        margin-left: 0.5rem;
-        padding: 10px 20px;
-        cursor: pointer;
-    }
-
-    .dropdown-button-light {
-      background-color: #5D7A9E;
-      color: #FFFFFFFF;
-      border: none;
-      margin-left: 0;
-      padding: 10px 12px;
-      cursor: pointer;
-      border-radius: 999px;
-      white-space: nowrap;
-      transition: background-color 0.2s ease, transform 0.2s ease;
-
-      &:hover {
-        background-color: #6b88ad;
-      }
-    }
-
-    /* Стили для списка */
-    .dropdown-list {
-        position: absolute;
-        background-color: rgba(50, 67, 138, 0.9);
-        color: white;
-        list-style-type: none;
-        padding: 0;
-        margin: 0;
-        white-space: nowrap;
-        border-radius: 1rem;
-        border-top: none;
-        z-index: 1000;
-
-        /* Стили для элементов списка */
-        li {
-            padding: 0;
-            cursor: pointer;
-
-            button {
-              background: transparent;
-              border: none;
-              color: var(--text-header);
-              font-family: inherit;
-              font-size: inherit;
-              width: 100%;
-              text-align: left;
-              padding: 10px 15px;
-              cursor: pointer;
-              transition: background-color 0.2s ease, color 0.2s ease;
-
-              &:hover {
-                background-color: rgba(255, 255, 255, 0.1);
-              }
-
-              &.active {
-                background-color: var(--accent-color);
-                font-weight: bold;
-              }
-            }
-
-            &.active button {
-              background-color: var(--accent-color);
-              font-weight: bold;
-            }
-            
-            &:first-child button {
-              border-top-left-radius: 1rem;
-              border-top-right-radius: 1rem;
-            }
-
-            &:last-child button {
-              border-bottom-left-radius: 1rem;
-              border-bottom-right-radius: 1rem;
-            }
-        }
-
-        /* Стили для группы фильтров */
-        .filter-group {
-            font-weight: bold;
-            padding: 5px 10px;
-            background-color: rgba(0, 0, 0, 0.4);
-            color: #fff;
-            &:first-child {
-                border-top-right-radius: 1rem;
-                border-top-left-radius: 1rem;
-            }
-        }
-    }
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  max-width: 100%;
 }
-.arrows-container {
-    margin-right: 0.5rem;
-    border: #445974;
-    border-radius: 4rem;
-    background: #445974;
-    .arrow {
-        color: #111923;
-        /* Общий цвет для стрелок */
-        cursor: pointer;
-        /* Добавляем указатель при наведении */
-        font-size: 24px;
-        /* Размер шрифта */
 
-        &.activate {
-            color: #00ff2f;
-            /* Общий цвет для стрелок */
-            cursor: pointer;
-            /* Добавляем указатель при наведении */
-            font-size: 24px;
-            /* Размер шрифта */
-        }
-    }
-}
+.dropdown-button,
+.dropdown-button-light,
+.arrows-container,
 .arrows-container-light {
-    margin-right: 0.5rem;
-    border: #5D7A9E;
-    border-radius: 4rem;
-    background: #5D7A9E;
-    .arrow {
-        color: #111923;
-        /* Общий цвет для стрелок */
-        cursor: pointer;
-        /* Добавляем указатель при наведении */
-        font-size: 24px;
-        /* Размер шрифта */
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  min-height: 42px;
+  padding: 8px 13px;
+  border: 1px solid var(--ui-line);
+  border-radius: 8px;
+  color: var(--ui-fg);
+  background: var(--ui-raised);
+  font: inherit;
+  font-size: .875rem;
+  font-weight: 600;
+  cursor: pointer;
 
-        &.activate {
-            color: #00ff2f;
-            /* Общий цвет для стрелок */
-            cursor: pointer;
-            /* Добавляем указатель при наведении */
-            font-size: 24px;
-            /* Размер шрифта */
-        }
-    }
+  &:hover,
+  &[aria-expanded="true"] {
+    background: var(--ui-surface);
+    border-color: var(--ui-subtle);
+  }
 }
 
+.dropdown-button,
+.dropdown-button-light {
+  &::after {
+    content: "";
+    width: 6px;
+    height: 6px;
+    flex: 0 0 6px;
+    border-right: 1px solid currentColor;
+    border-bottom: 1px solid currentColor;
+    transform: translateY(-2px) rotate(45deg);
+  }
+}
+
+.dropdown-list {
+  position: absolute;
+  inset-block-start: calc(100% + 6px);
+  inset-inline-end: 0;
+  z-index: 40;
+  min-width: max(100%, 10rem);
+  max-width: min(22rem, 75vw);
+  max-height: min(22rem, 55vh);
+  overflow: auto;
+  padding: 4px;
+  margin: 0;
+  list-style: none;
+  border-radius: 8px;
+  border: 1px solid var(--ui-line);
+  background: var(--ui-nav);
+  box-shadow: 0 8px 20px #0006;
+
+  button {
+    width: 100%;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: 5px;
+    text-align: start;
+    background: transparent;
+    color: var(--ui-fg);
+    font: inherit;
+    cursor: pointer;
+
+    &:hover,
+    &.active {
+      color: var(--ui-accent);
+      background: var(--ui-raised);
+    }
+  }
+
+  .filter-group {
+    padding: 5px 10px;
+    color: var(--ui-muted);
+    font-weight: 600;
+  }
+}
+
+.dropdown-container :is(.reset-button, .cross) {
+  flex: 0 0 30px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  margin-inline-end: 4px;
+  border: 1px solid var(--ui-line);
+  border-radius: 8px;
+  background: var(--ui-nav);
+  color: var(--ui-muted);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--ui-fg);
+    background: var(--ui-raised);
+  }
+}
+
+.arrows-container,
+.arrows-container-light {
+  min-width: 42px;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 0;
+
+  .arrow {
+    font-size: 9px;
+    line-height: 1;
+    color: var(--ui-subtle);
+  }
+
+  .arrow.activate {
+    color: var(--ui-accent);
+  }
+}
