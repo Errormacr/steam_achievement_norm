@@ -2,6 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { AchievmentsFromView } from '../types';
 import { getAchievementDate } from '../utils/achievementDate';
+import { getAchievementRarity } from '../utils/achievementRarity';
 import AchievementFallbackIcon from './AchievementFallbackIcon';
 import { useImageFallback } from '../hooks/useImageFallback';
 
@@ -11,17 +12,10 @@ interface AchievementRowProps {
     lastElementRef: (node: HTMLTableRowElement) => void;
 }
 
-const getImgClass = (percent: number): string => {
-  if (percent <= 5) return 'rare1 table-ach-img';
-  if (percent <= 20) return 'rare2 table-ach-img';
-  if (percent <= 45) return 'rare3 table-ach-img';
-  if (percent <= 60) return 'rare4 table-ach-img';
-  return 'rare5 table-ach-img';
-};
-
 export const AchievementRow: React.FC<AchievementRowProps> = ({ achievement, isLast, lastElementRef }) => {
   const { i18n } = useTranslation();
-  const imgClass = getImgClass(achievement.percent);
+  const rarity = getAchievementRarity(achievement.percent);
+  const imgClass = `${rarity} table-ach-img`;
   const date = getAchievementDate(achievement.unlocked, achievement.unlockedDate, i18n.language);
   const percent = achievement.percent.toLocaleString(i18n.language === 'russian' ? 'ru' : 'en', { maximumFractionDigits: 2 });
 
@@ -46,7 +40,8 @@ export const AchievementRow: React.FC<AchievementRowProps> = ({ achievement, isL
             ref={isLast ? lastElementRef : undefined}
         >
             <td>
-              {canRender ? (
+              <div className="achievement-hover achievement-table__icon" data-rarity={rarity}>
+                {canRender ? (
                 <img
                   className={imgClass}
                   src={icon as string}
@@ -61,7 +56,8 @@ export const AchievementRow: React.FC<AchievementRowProps> = ({ achievement, isL
                   size={40}
                   title={title}
                 />
-              )}
+                )}
+              </div>
             </td>
             <td>
               <strong>{achievement.displayName}</strong>

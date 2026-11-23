@@ -39,20 +39,21 @@
   position: relative;
   display: grid;
   place-items: center;
-  /* `capsule_sm_120.jpg` and friends are ~2:1; keep the same ratio so
-     `object-fit: cover` doesn't crop the image horizontally. */
-  aspect-ratio: 2 / 1;
   width: 100%;
   min-width: 0;
   overflow: hidden;
   border-radius: 9px;
   background: linear-gradient(115deg, var(--ui-raised), var(--ui-nav));
+
+  &:has(.game-card__fallback) {
+    aspect-ratio: 2 / 1;
+  }
 }
 
 .game-card__image.MuiCardMedia-root {
+  display: block;
   width: 100%;
-  height: 100%;
-  object-fit: cover;
+  height: auto;
 }
 
 .game-card__fallback {
@@ -90,17 +91,17 @@
   flex-direction: column;
   width: 100%;
   min-width: 0;
-  padding: 4px 13px 9px;
+  padding: 12px 13px 17px;
 
   &:last-child {
-    padding-bottom: 9px;
+    padding-bottom: 17px;
   }
 }
 
 .game-card__achievements.MuiGrid-root {
   align-items: center;
   gap: 4px;
-  min-height: 20px;
+  min-height: 40px;
   margin-top: auto;
   margin-bottom: 3px;
 }
@@ -108,14 +109,18 @@
 .game-card__avatar.MuiAvatar-root,
 .game-card__avatar:not(.MuiAvatar-root) {
   display: block;
-  width: 18px;
-  height: 18px;
+  width: 40px;
+  height: 40px;
   border: 1px solid var(--ui-line);
   border-radius: 4px;
   background: var(--ui-raised);
 }
 
-.game-card__achievement--locked {
+.game-card__achievement {
+  --achievement-hover-radius: 4px;
+}
+
+.game-card__achievement--locked .game-card__avatar {
   filter: grayscale(1);
   opacity: .65;
 }

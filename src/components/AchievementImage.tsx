@@ -1,6 +1,7 @@
 import React from 'react';
 import AchievementFallbackIcon from './AchievementFallbackIcon';
 import { useImageFallback } from '../hooks/useImageFallback';
+import { getAchievementRarity } from '../utils/achievementRarity';
 import Tooltip from '@mui/material/Tooltip';
 import { useTranslation } from 'react-i18next';
 
@@ -14,14 +15,6 @@ interface AchievementImageProps {
   gray?: boolean;
   keyboardDetails?: boolean;
 }
-const getAchievementClass = (percent: number): string => {
-  if (percent <= 5) return 'rare1';
-  if (percent <= 20) return 'rare2';
-  if (percent <= 45) return 'rare3';
-  if (percent <= 60) return 'rare4';
-  return 'rare5';
-};
-
 const formatDate = (date: Date | null): string => {
   if (!date) return '';
   return date.toLocaleString();
@@ -53,7 +46,7 @@ const AchievementImage: React.FC<AchievementImageProps> = ({
 
   const { handleError, canRender } = useImageFallback(icon);
   const imageTitle = keyboardDetails ? undefined : title;
-  const className = getAchievementClass(percent);
+  const className = getAchievementRarity(percent);
   const image = canRender && icon ? (
     <img
       className={className}
@@ -68,12 +61,12 @@ const AchievementImage: React.FC<AchievementImageProps> = ({
 
   return keyboardDetails ? (
     <Tooltip title={title} slotProps={{ tooltip: { sx: { whiteSpace: 'pre-line' } } }}>
-      <div className="Cont" tabIndex={0} role="img">
+      <div className="Cont achievement-hover" data-rarity={className} tabIndex={0} role="img">
         {image}
       </div>
     </Tooltip>
   ) : (
-    <div className="Cont">{image}</div>
+    <div className="Cont achievement-hover" data-rarity={className}>{image}</div>
   );
 };
 

@@ -17,6 +17,7 @@ import {
 import { Achievements, AchievmentsFromView, Game, GameDataWithAch, GamePageProps } from '../types';
 import { ApiService } from '../services/api.services';
 import { logger } from '../utils/logger';
+import { getAchievementRarity } from '../utils/achievementRarity';
 import AchievementFallbackIcon from './AchievementFallbackIcon';
 import { GameCapsuleFallback } from './GameCapsuleImage';
 import '../styles/scss/GameCard.scss';
@@ -147,7 +148,11 @@ const GameCard: React.FC<GamePageProps & { onOpen?: () => void }> = ({ appid, ba
               const icon = achievement.unlocked ? achievement.icon : achievement.grayIcon;
               const hasIcon = Boolean(icon);
               return (
-                <Grid key={achievement.name} className={!achievement.unlocked ? 'game-card__achievement--locked' : undefined}>
+                <Grid
+                  key={achievement.name}
+                  className={`achievement-hover game-card__achievement${achievement.unlocked ? '' : ' game-card__achievement--locked'}`}
+                  data-rarity={getAchievementRarity(achievement.percent)}
+                >
                   <Tooltip title={
                     <React.Fragment>
                       <Typography color="inherit" variant="subtitle2">{achievement.displayName}</Typography>

@@ -1,0 +1,60 @@
+.achievement-hover {
+  position: relative;
+  border-radius: var(--achievement-hover-radius, 8px);
+  --rarity-color: #bdc8d6;
+  --rarity-glow: 5px;
+
+  &[data-rarity='rare4'] {
+    --rarity-color: #83f054;
+    --rarity-glow: 7px;
+  }
+
+  &[data-rarity='rare3'] {
+    --rarity-color: #64aaff;
+    --rarity-glow: 8px;
+  }
+
+  &[data-rarity='rare2'] {
+    --rarity-color: #c990ff;
+    --rarity-glow: 10px;
+  }
+
+  &:is(:hover, :focus-visible) {
+    z-index: 1;
+    box-shadow: 0 0 0 2px var(--rarity-color), 0 0 var(--rarity-glow) var(--rarity-color);
+    outline: 1px solid var(--rarity-color);
+    outline-offset: 4px;
+  }
+
+  &[data-rarity='rare1']:is(:hover, :focus-visible) {
+    outline: 2px solid #ffbf47;
+    outline-offset: 5px;
+    box-shadow: 0 0 0 3px #fff1b8, 0 0 14px 2px #ffbf47, 0 0 24px 4px #ff8a3270;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: transform 160ms ease, box-shadow 160ms ease;
+
+    &:is(:hover, :focus-visible) {
+      transform: translateY(-4px) scale(1.15);
+    }
+
+    &[data-rarity='rare2']:is(:hover, :focus-visible) {
+      animation: achievement-epic-shine 450ms ease-out;
+    }
+
+    &[data-rarity='rare1']:is(:hover, :focus-visible) {
+      animation: achievement-legendary-glow 1.4s ease-in-out infinite alternate;
+    }
+  }
+}
+
+@keyframes achievement-epic-shine {
+  from { box-shadow: 0 0 0 2px var(--rarity-color), 0 0 16px 2px var(--rarity-color); }
+}
+
+@keyframes achievement-legendary-glow {
+  to {
+    box-shadow: 0 0 0 3px #fff9df, 0 0 22px 5px #ffca5c, 0 0 36px 9px #ff8a32a0;
+  }
+}

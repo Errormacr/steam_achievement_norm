@@ -13,6 +13,7 @@ import Layout from './components/Layout';
 import { SocketProvider } from './features/SocketProvider';
 
 import './index.css';
+import './styles/scss/AchievementHover.scss';
 
 const darkTheme = createTheme({
   palette: {
