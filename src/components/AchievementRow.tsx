@@ -5,6 +5,7 @@ import { getAchievementDate } from '../utils/achievementDate';
 import { getAchievementRarity } from '../utils/achievementRarity';
 import AchievementFallbackIcon from './AchievementFallbackIcon';
 import { useImageFallback } from '../hooks/useImageFallback';
+import { GoalButton } from './GoalButton';
 
 interface AchievementRowProps {
     achievement: AchievmentsFromView;
@@ -62,6 +63,7 @@ export const AchievementRow: React.FC<AchievementRowProps> = ({ achievement, isL
             <td>
               <strong>{achievement.displayName}</strong>
               {achievement.game?.gamename && <span className="achievement-table__game">{achievement.game.gamename}</span>}
+              <div><GoalButton appid={achievement.appid} achievementName={achievement.name} /></div>
             </td>
             <td>{achievement.description || '—'}</td>
             <td className="achievement-table__percent">{percent}%</td>

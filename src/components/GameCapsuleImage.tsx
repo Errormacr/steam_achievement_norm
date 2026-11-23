@@ -5,12 +5,20 @@ interface GameCapsuleImageProps {
   appid: string;
   alt: string;
   className?: string;
+  capsuleUrl?: string | null;
   /** Rendered width; keeps the capsule square like the real image. */
   size?: number;
 }
 
-const CAPSULE_URL = (appid: string) =>
+export const getDefaultCapsuleUrl = (appid: string | number) =>
   `https://steamcdn-a.akamaihd.net/steam/apps/${appid}/capsule_sm_120.jpg`;
+
+export const buildCapsuleImageUrl = (appid: string | number, capsuleUrl?: string | null): string => {
+  if (!capsuleUrl) return getDefaultCapsuleUrl(appid);
+  return capsuleUrl.startsWith('http')
+    ? capsuleUrl
+    : `https://shared.akamai.steamstatic.com/store_item_assets/${capsuleUrl}`;
+};
 
 /**
  * Neutral tile shown when Steam has no capsule for an appid (unreleased games,
@@ -71,9 +79,13 @@ export const GameCapsuleImage: React.FC<GameCapsuleImageProps> = ({
   appid,
   alt,
   className,
+  capsuleUrl,
   size = 120,
 }) => {
-  const src = CAPSULE_URL(appid);
+  const primarySrc = buildCapsuleImageUrl(appid, capsuleUrl);
+  const fallbackSrc = getDefaultCapsuleUrl(appid);
+  const preferred = useImageFallback(primarySrc === fallbackSrc ? null : primarySrc);
+  const src = preferred.canRender ? primarySrc : fallbackSrc;
   const { handleError, canRender } = useImageFallback(src);
 
   if (!canRender) {
@@ -87,7 +99,7 @@ export const GameCapsuleImage: React.FC<GameCapsuleImageProps> = ({
       alt={alt}
       width={size}
       height={size}
-      onError={handleError}
+      onError={preferred.canRender ? preferred.handleError : handleError}
     />
   );
 };

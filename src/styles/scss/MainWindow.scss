@@ -111,6 +111,76 @@
   }
 }
 
+.profile-nearly-completed,
+.profile-goals {
+  margin-top: 32px;
+}
+
+.profile-goals__list {
+  align-items: start;
+  padding: 0;
+  list-style: none;
+}
+
+.profile-goals__note {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.profile-goals__card-footer {
+  padding: 4px 13px 12px;
+}
+
+.profile-link.profile-goals__achievement-link {
+  justify-content: flex-start;
+  text-align: start;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.profile-goals__achievement-link .achievement-hover > :is(img, svg) {
+  display: block;
+  width: 32px;
+  height: 32px;
+  border-radius: 5px;
+  object-fit: contain;
+}
+
+.profile-goals__items {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.profile-goals__achievements > summary {
+  padding: 6px 0;
+  cursor: pointer;
+  color: var(--ui-accent);
+}
+
+.profile-goals__item {
+  display: grid;
+  justify-items: start;
+  gap: 5px;
+  padding: 8px 0;
+  border-top: 1px solid var(--ui-line);
+  overflow-wrap: anywhere;
+
+  > small { color: var(--ui-muted); }
+}
+
+.profile-nearly-completed__game {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  justify-items: start;
+  gap: 8px;
+  min-width: 0;
+
+  > button { cursor: pointer; }
+}
+
 .content-section {
   display: grid;
   grid-template-columns: minmax(0, 2.06fr) minmax(0, 1fr);

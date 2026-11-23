@@ -4,6 +4,8 @@ import { Link, useLocation } from 'react-router-dom';
 import { FaArrowRight, FaUserPlus } from 'react-icons/fa';
 
 import LastAchContainer from '../features/LastAchContainer';
+import { NearlyCompletedGames } from '../features/NearlyCompletedGames';
+import { PinnedGoals } from '../features/PinnedGoals';
 import CircularProgressSVG from '../components/CircularProgressSVG';
 import GameCard from '../components/GameCard';
 import ChangeAccount from './changeAccount';
@@ -111,6 +113,8 @@ export default function App () {
           </div>
         </div>
       </section>
+      <NearlyCompletedGames steamId={steamId} />
+      <PinnedGoals steamId={steamId} />
       <div className="content-section">
         <section className="recent-games">
           <div className="profile-section-heading">

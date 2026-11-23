@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { I18nextProvider, useTranslation } from 'react-i18next';
 import { ArrowBack } from '@mui/icons-material';
 import i18n from 'i18next';
 import { Container, Button } from '@mui/material';
 import GameHeader from '../components/GameHeader';
 import ActionBar from '../components/ActionBar';
+import { GoalButton } from '../components/GoalButton';
 import { useGameData } from '../hooks/useGameData';
 import AchievementsDisplay from '../features/AchievementsDisplay';
 import '../styles/scss/PageShell.scss';
@@ -18,7 +19,10 @@ const GamePage: React.FC = () => {
   const { backWindow } = useParams<{ appid: string; backWindow: string }>();
   const { game, loaded, fetchUpdatedGameData } = useGameData();
   const [tableOrBox, setTableOrBox] = useState(true);
-  const [unlockedFilter, setUnlockedFilter] = useState<-1 | 0 | 1>(-1);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const status = searchParams.get('status');
+  const achievementName = searchParams.get('achievement') || undefined;
+  const unlockedFilter = status === 'locked' ? 0 : status === 'unlocked' ? 1 : -1;
 
   useEffect(() => {
     const boxView = localStorage.getItem('boxView') === 'true';
@@ -40,7 +44,13 @@ const GamePage: React.FC = () => {
       return;
     }
 
-    setUnlockedFilter(Number(value) as -1 | 0 | 1);
+    const nextParams = new URLSearchParams(searchParams);
+    if (value === '0' || value === '1') {
+      nextParams.set('status', value === '0' ? 'locked' : 'unlocked');
+    } else {
+      nextParams.delete('status');
+    }
+    setSearchParams(nextParams, { replace: true, state, preventScrollReset: true });
   };
 
   const handleBack = () => {
@@ -66,6 +76,7 @@ const GamePage: React.FC = () => {
         {loaded && game.appid !== 0 ? (
           <>
             <GameHeader key={game.appid} game={game} />
+            <GoalButton key={game.appid} appid={game.appid} />
             <ActionBar
               gameAppid={game.appid}
               onUpdate={fetchUpdatedGameData}
@@ -73,11 +84,19 @@ const GamePage: React.FC = () => {
               unlockedFilter={unlockedFilter}
               onUnlockedFilterChange={handleUnlockedFilterChange}
             />
+            {achievementName && (
+              <Button onClick={() => {
+                const nextParams = new URLSearchParams(searchParams);
+                nextParams.delete('achievement');
+                setSearchParams(nextParams, { replace: true, state, preventScrollReset: true });
+              }}>{t('goalShowAllAchievements')}</Button>
+            )}
             <AchievementsDisplay
               tableOrBox={tableOrBox}
               minPercent={0}
               maxPercent={100}
               appid={game.appid}
+              achievementName={achievementName}
               unlocked={unlockedFilter}
               all={false}
             />

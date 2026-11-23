@@ -19,26 +19,10 @@ import { ApiService } from '../services/api.services';
 import { logger } from '../utils/logger';
 import { getAchievementRarity } from '../utils/achievementRarity';
 import AchievementFallbackIcon from './AchievementFallbackIcon';
-import { GameCapsuleFallback } from './GameCapsuleImage';
+import { buildCapsuleImageUrl, GameCapsuleFallback, getDefaultCapsuleUrl } from './GameCapsuleImage';
 import '../styles/scss/GameCard.scss';
 
-const DEFAULT_CDN = 'https://steamcdn-a.akamaihd.net/steam/apps';
-const STORE_ASSETS_CDN = 'https://shared.akamai.steamstatic.com/store_item_assets/';
-
-/**
- * `capsuleUrl` is a path relative to the store assets host. Concatenation binds
- * tighter than `||`, so a missing value would produce a truthy ".../undefined"
- * source and the fallback would never apply.
- */
-const buildCapsuleImageUrl = (appid: number, capsuleUrl?: string | null): string => {
-  const fallback = `${DEFAULT_CDN}/${appid}/capsule_sm_120.jpg`;
-  if (!capsuleUrl) return fallback;
-  return capsuleUrl.startsWith('http')
-    ? capsuleUrl
-    : `${STORE_ASSETS_CDN}${capsuleUrl}`;
-};
-
-const GameCard: React.FC<GamePageProps & { onOpen?: () => void }> = ({ appid, backWindow, onOpen }) => {
+const GameCard: React.FC<GamePageProps & { onOpen?: () => void; footer?: React.ReactNode }> = ({ appid, backWindow, onOpen, footer }) => {
   const navigate = useNavigate();
   const { t, i18n } = useTranslation();
   const language = i18n.language;
@@ -105,12 +89,12 @@ const GameCard: React.FC<GamePageProps & { onOpen?: () => void }> = ({ appid, ba
     void updateGame();
   }, [updateGame]);
 
-  const fallbackImageUrl = `${DEFAULT_CDN}/${appid}/capsule_sm_120.jpg`;
+  const fallbackImageUrl = getDefaultCapsuleUrl(appid);
   const capsuleImageUrl = buildCapsuleImageUrl(appid, game?.capsuleUrl);
   const locale = language === 'russian' ? 'ru' : 'en';
 
   return (
-    <Card className={`game-card${percent === 100 ? ' game-card--complete' : ''}`}>
+    <Card className={`game-card${percent === 100 ? ' game-card--complete' : ''}${footer ? ' game-card--has-footer' : ''}`}>
       <CardActionArea onClick={() => logging(appid, backWindow)} className="game-card__action">
         <Box className="game-card__top">
           <Box className="game-card__top-row">
@@ -206,6 +190,7 @@ const GameCard: React.FC<GamePageProps & { onOpen?: () => void }> = ({ appid, ba
           )}
         </CardContent>
       </CardActionArea>
+      {footer}
     </Card>
   );
 };

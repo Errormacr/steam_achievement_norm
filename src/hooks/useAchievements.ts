@@ -12,6 +12,7 @@ interface BuildParams {
   pageSize: number;
   language: string;
   appid?: number;
+  achievementName?: string;
   all?: boolean;
   unlocked?: -1 | 0 | 1;
   minPercent?: number;
@@ -31,6 +32,7 @@ const applyUnlockedParam: Applier = (q, p) => {
 
 const applyAppIdParam: Applier = (q, p) => {
   if (!p.all && p.appid) q.appid = String(p.appid);
+  if (!p.all && p.appid && p.achievementName) q.achievementName = p.achievementName;
 };
 
 const applyDateParam: Applier = (q, p) => {
@@ -130,6 +132,7 @@ export const useAchievements = (
   filters: AchievementFiltersState,
   props: {
     appid?: number;
+    achievementName?: string;
     all?: boolean;
     unlocked?: -1 | 0 | 1;
     minPercent?: number;

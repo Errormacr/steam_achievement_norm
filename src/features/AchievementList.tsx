@@ -2,6 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { AchievmentsFromView } from '../types';
 import AchievementImage from '../components/AchievementImage';
+import { GoalButton } from '../components/GoalButton';
 import { getAchievementDate } from '../utils/achievementDate';
 
 interface AchievementListProps {
@@ -47,6 +48,7 @@ export const AchievementList: React.FC<AchievementListProps> = ({ achievements, 
               <dt>{t('DataGain')}</dt>
               <dd>{date ? <time dateTime={date.iso} title={date.detail}>{date.label}</time> : '—'}</dd>
             </dl>
+            <div><GoalButton appid={achievement.appid} achievementName={achievement.name} /></div>
           </article>
         );
       })}

@@ -10,6 +10,10 @@
   box-shadow: none;
   transition: border-color 0.15s ease;
 
+  &.game-card--has-footer {
+    flex-direction: column;
+  }
+
   &:hover,
   &:focus-within {
     border-color: var(--ui-accent);
