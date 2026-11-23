@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { I18nextProvider, useTranslation } from 'react-i18next';
 import { FaArrowLeft } from 'react-icons/fa';
 import i18n from 'i18next';
@@ -10,6 +10,7 @@ import { useGamesData } from '../hooks/useGamesData';
 import { useInfiniteScroll } from '../hooks/useInfiniteScroll';
 import { GameFilterBar } from '../features/GameFilterBar';
 import { GameList } from '../components/GameList';
+import { formatCompletionBucket, parseCompletionBucket } from '../constants/gameFilters';
 
 import '../styles/scss/Games.scss';
 import '../styles/scss/FilterSort.scss';
@@ -32,8 +33,8 @@ interface GamesPageState {
   scrollY: number;
 }
 
-function readSavedState (): GamesPageState | null {
-  const savedState = sessionStorage.getItem(GAMES_PAGE_STATE_KEY);
+function readSavedState (storageKey: string): GamesPageState | null {
+  const savedState = sessionStorage.getItem(storageKey);
 
   if (!savedState) {
     return null;
@@ -42,55 +43,84 @@ function readSavedState (): GamesPageState | null {
   try {
     return JSON.parse(savedState) as GamesPageState;
   } catch {
-    sessionStorage.removeItem(GAMES_PAGE_STATE_KEY);
+    sessionStorage.removeItem(storageKey);
     return null;
   }
 }
 
-function saveState (state: GamesPageState) {
-  sessionStorage.setItem(GAMES_PAGE_STATE_KEY, JSON.stringify(state));
+function saveState (storageKey: string, state: GamesPageState) {
+  sessionStorage.setItem(storageKey, JSON.stringify(state));
 }
 
 export default function Games () {
+  const location = useLocation();
+  const [params] = useSearchParams();
+  const completionBucket = parseCompletionBucket(params.get('completion'));
+  const chartContext = Boolean(completionBucket || params.get('from') === 'stats');
+  const storageKey = chartContext
+    ? `${GAMES_PAGE_STATE_KEY}:${localStorage.getItem('steamId')}:${location.key}:${completionBucket ?? 'all'}`
+    : GAMES_PAGE_STATE_KEY;
+  return <GamesPage key={storageKey} storageKey={storageKey} completionBucket={completionBucket} chartContext={chartContext} />;
+}
+
+function GamesPage ({ storageKey, completionBucket, chartContext }: Readonly<{
+  storageKey: string;
+  completionBucket?: string;
+  chartContext: boolean;
+}>) {
   const navigate = useNavigate();
+  const { state } = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { t, i18n: translations } = useTranslation();
-  const savedState = useMemo(() => readSavedState(), []);
+  const savedState = useMemo(() => readSavedState(storageKey), [storageKey]);
   const restoreScrollRef = useRef(savedState?.scrollY ?? 0);
   const [shouldRestoreScroll, setShouldRestoreScroll] = useState(
     Boolean(savedState && savedState.scrollY > 0)
   );
 
-  const [filters, setFilters] = useState<Filters>(savedState?.filters ?? DEFAULT_FILTERS);
+  const [filters, setFilters] = useState<Filters>(savedState?.filters ?? state?.initialFilters ?? DEFAULT_FILTERS);
 
   const { games, count, isLoading, hasError, hasMore, loadMore, page, retry } = useGamesData({
     orderBy: filters.selectedValue,
     desc: filters.desc,
     gameName: filters.searchQuery,
     playtime: filters.selectedTimeFilterValue,
-    selectedCompletionFilterValue: filters.selectedCompletionFilterValue
+    selectedCompletionFilterValue: filters.selectedCompletionFilterValue,
+    completionBucket
   }, { initialPage: savedState?.page });
 
-  const handleFilterChange = (newFilters: Filters) => {
+  const handleFilterChange = (newFilters: Filters, clearBucket = false) => {
+    if (completionBucket && (clearBucket || newFilters.selectedCompletionFilterValue !== filters.selectedCompletionFilterValue)) {
+      const params = new URLSearchParams(searchParams);
+      params.delete('completion');
+      params.set('from', 'stats');
+      setSearchParams(params, { replace: true, state: { fromStats: state?.fromStats, initialFilters: newFilters } });
+      return;
+    }
     setShouldRestoreScroll(false);
     setFilters(newFilters);
   };
 
   const hasAccount = Boolean(localStorage.getItem('steamId'));
-  const hasFilters = Boolean(filters.searchQuery || filters.selectedTimeFilterValue || filters.selectedCompletionFilterValue);
+  const hasFilters = Boolean(completionBucket || filters.searchQuery || filters.selectedTimeFilterValue || filters.selectedCompletionFilterValue);
   const emptyMessage = hasFilters ? 'GamesNoMatches' : 'GamesLibraryEmpty';
   const infiniteScrollRef = useInfiniteScroll(loadMore, hasMore, isLoading);
 
   useEffect(() => {
-    saveState({
+    if (chartContext && !savedState) window.scrollTo(0, 0);
+  }, [chartContext, savedState]);
+
+  useEffect(() => {
+    saveState(storageKey, {
       filters,
       page,
       scrollY: window.scrollY
     });
-  }, [filters, page]);
+  }, [filters, page, storageKey]);
 
   useEffect(() => {
     const handleScroll = () => {
-      saveState({
+      saveState(storageKey, {
         filters,
         page,
         scrollY: window.scrollY
@@ -102,7 +132,7 @@ export default function Games () {
     return () => {
       window.removeEventListener('scroll', handleScroll);
     };
-  }, [filters, page]);
+  }, [filters, page, storageKey]);
 
   useEffect(() => {
     if (!shouldRestoreScroll || isLoading || games.length === 0) {
@@ -130,7 +160,8 @@ export default function Games () {
   }, [games.length, isLoading, shouldRestoreScroll]);
 
   function handleGoBack () {
-    navigate('/');
+    if (chartContext && state?.fromStats) navigate(-1);
+    else navigate(chartContext ? '/Stats/undefined' : '/');
   }
 
   return (
@@ -153,6 +184,11 @@ export default function Games () {
 
         <div className="games-page__filters">
           <GameFilterBar filters={filters} onFilterChange={handleFilterChange} />
+          {completionBucket && (
+            <Button variant="outlined" onClick={() => handleFilterChange(filters, true)}>
+              {t('statsCompletionFilter', { range: formatCompletionBucket(completionBucket) })} ×
+            </Button>
+          )}
         </div>
 
         {games.length > 0 && (
@@ -163,7 +199,7 @@ export default function Games () {
         <GameList
           games={games}
           lastElementRef={infiniteScrollRef}
-          onGameOpen={() => saveState({ filters, page, scrollY: window.scrollY })}
+          onGameOpen={() => saveState(storageKey, { filters, page, scrollY: window.scrollY })}
         />
 
         {isLoading && (
@@ -180,7 +216,7 @@ export default function Games () {
             <Typography role="status">{t(hasAccount ? emptyMessage : 'GamesAccountRequired')}</Typography>
             {!hasAccount && <Button variant="outlined" onClick={handleGoBack}>{t('Profile')}</Button>}
             {hasAccount && hasFilters && (
-              <Button variant="outlined" onClick={() => handleFilterChange(DEFAULT_FILTERS)}>
+              <Button variant="outlined" onClick={() => handleFilterChange(DEFAULT_FILTERS, true)}>
                 {t('GamesResetFilters')}
               </Button>
             )}

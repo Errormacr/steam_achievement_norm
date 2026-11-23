@@ -52,7 +52,7 @@ const applyPercentageParams: Applier = (q, p) => {
     finalMin = Number(min);
     finalMax = Number(max);
   }
-  if (finalMin) q.percentMin = String(finalMin);
+  if (finalMin !== undefined) q.percentMin = String(finalMin);
   if (finalMax) q.percentMax = String(finalMax);
 };
 

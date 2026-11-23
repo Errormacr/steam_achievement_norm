@@ -13,6 +13,7 @@ interface GamesDataFilters {
   percentMin?: string;
   percentMax?: string;
   selectedCompletionFilterValue: string | null;
+  completionBucket?: string;
 }
 
 interface UseGamesDataOptions {
@@ -20,7 +21,7 @@ interface UseGamesDataOptions {
 }
 
 export function useGamesData (filters: GamesDataFilters, options?: UseGamesDataOptions) {
-  const { orderBy, desc, gameName, playtime, selectedCompletionFilterValue } = filters;
+  const { orderBy, desc, gameName, playtime, selectedCompletionFilterValue, completionBucket } = filters;
   const steamId = localStorage.getItem('steamId');
 
   const fetchGamesPage = useCallback(async (pageToLoad: number) => {
@@ -32,7 +33,9 @@ export function useGamesData (filters: GamesDataFilters, options?: UseGamesDataO
       pageSize: PAGE_SIZE.toString()
     });
 
-    if (selectedCompletionFilterValue) {
+    if (completionBucket) {
+      queryParams.set('completionBucket', completionBucket);
+    } else if (selectedCompletionFilterValue) {
       if (selectedCompletionFilterValue === 'Completed') {
         queryParams.append('percentMin', '99');
       } else {
@@ -53,7 +56,7 @@ export function useGamesData (filters: GamesDataFilters, options?: UseGamesDataO
     return await ApiService.get<Pagination<GameDataRow>>(
       `user/${steamId}/games?${queryParams.toString()}`
     );
-  }, [orderBy, desc, gameName, playtime, selectedCompletionFilterValue, steamId]);
+  }, [orderBy, desc, gameName, playtime, selectedCompletionFilterValue, completionBucket, steamId]);
 
   const [request, setRequest] = useState(() => ({
     query: fetchGamesPage,

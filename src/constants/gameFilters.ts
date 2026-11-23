@@ -47,3 +47,10 @@ export const COMPLETION_FILTER_OPTIONS = [
   'percent10-20',
   'percent0-10'
 ];
+
+const STATS_COMPLETION_BUCKETS = ['0-9', '10-19', '20-29', '30-39', '40-49', '50-59', '60-69', '70-79', '80-89', '90-99', '100'] as const;
+
+export const parseCompletionBucket = (value: string | null) =>
+  STATS_COMPLETION_BUCKETS.find(bucket => bucket === value);
+
+export const formatCompletionBucket = (bucket: string) => `${bucket.replace('-', '–')}%`;

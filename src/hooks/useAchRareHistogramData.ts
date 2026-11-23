@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ApiService } from '../services/api.services';
 import { RareAchievementCount } from '../types';
 import { HistogramValue } from '../types/sharedProps';
@@ -8,8 +9,11 @@ export function useAchRareHistogramData(gameAppid?: number) {
   const [data, setData] = useState<HistogramValue[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
+  const { i18n } = useTranslation();
+  const language = i18n.language;
 
   useEffect(() => {
+    let active = true;
     const steamId = localStorage.getItem('steamId');
     if (!steamId) {
       setIsLoading(false);
@@ -19,28 +23,29 @@ export function useAchRareHistogramData(gameAppid?: number) {
     setIsLoading(true);
     setError(null);
 
-    let query = 'percents=1';
-    for (let i = 5; i <= 100; i += 5) {
-      query += `,${i}`;
-    }
+    const percents = [1, ...Array.from({ length: 19 }, (_, index) => (index + 1) * 5)];
+    const query = new URLSearchParams({ percents: percents.join(','), language });
 
     if (gameAppid) {
-      query += `&appid=${gameAppid}`;
+      query.set('appid', String(gameAppid));
     }
 
     ApiService.get<RareAchievementCount>(`user/achievements-rare-count/${steamId}?${query}`)
       .then((response) => {
-        setData(Object.entries(response).map(([key, item]) => ({ count: item, name: `${key}%` })));
+        if (active) setData(Object.entries(response).map(([key, item]) => ({ count: item, name: `${key}%` })));
       })
       .catch((err) => {
-        logger.error('Failed to fetch rare achievement count', err);
-        setError(err);
-        setData([]);
+        if (active) {
+          logger.error('Failed to fetch rare achievement count', err);
+          setError(err);
+          setData([]);
+        }
       })
       .finally(() => {
-        setIsLoading(false);
+        if (active) setIsLoading(false);
       });
-  }, [gameAppid]);
+    return () => { active = false; };
+  }, [gameAppid, language]);
 
   return { data, isLoading, error };
 }

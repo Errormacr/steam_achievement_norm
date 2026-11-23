@@ -13,11 +13,13 @@ interface CustomPieChartProps {
   height: number;
   innerRadius?: number;
   outerRadius?: number;
+  onSelect?: (id: string) => void;
 }
 
 const RADIAN = Math.PI / 180;
 
 const getArc = (cx: number, cy: number, innerRadius: number, outerRadius: number, startAngle: number, endAngle: number) => {
+    endAngle = Math.min(endAngle, startAngle + 359.999);
     const start = {
         x: cx + outerRadius * Math.cos(startAngle * RADIAN),
         y: cy + outerRadius * Math.sin(startAngle * RADIAN),
@@ -57,6 +59,7 @@ const Sector: React.FC<any> = ({
   isActive,
   onMouseEnter,
   onMouseLeave,
+  onClick,
 }) => {
   const activeOuterRadius = outerRadius + 10;
 
@@ -72,7 +75,7 @@ const Sector: React.FC<any> = ({
     const textAnchor = cos >= 0 ? 'start' : 'end';
 
     return (
-      <g onMouseLeave={onMouseLeave} style={{ cursor: 'pointer' }} filter="url(#shadow)">
+      <g onMouseLeave={onMouseLeave} onClick={onClick} style={{ cursor: 'pointer' }} filter="url(#shadow)">
         <path
           d={getArc(cx, cy, innerRadius, activeOuterRadius, startAngle, endAngle)}
           fill={fill}
@@ -110,6 +113,7 @@ const Sector: React.FC<any> = ({
       d={getArc(cx, cy, innerRadius, outerRadius, startAngle, endAngle)}
       fill={fill}
       onMouseEnter={onMouseEnter}
+      onClick={onClick}
       style={{ cursor: 'pointer', transition: 'd 0.3s ease' }}
     />
   );
@@ -151,6 +155,7 @@ export const CustomPieChart: React.FC<CustomPieChartProps> = ({
   height,
   innerRadius = 80,
   outerRadius = 110,
+  onSelect,
 }) => {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
@@ -171,13 +176,13 @@ export const CustomPieChart: React.FC<CustomPieChartProps> = ({
     return sector;
   });
 
-  const legendHeight = 50;
+  const legendHeight = onSelect ? 0 : 50;
   const pieHeight = height - legendHeight;
   const cx = width / 2;
   const cy = pieHeight / 2;
 
   return (
-    <svg width={width} height={height}>
+    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden={onSelect ? true : undefined}>
       <defs>
         <filter id="shadow" x="-50%" y="-50%" width="200%" height="200%">
           <feDropShadow dx="0" dy="0" stdDeviation="5" floodColor={pieSectors[activeIndex]?.color || 'grey'} floodOpacity="0.7" />
@@ -200,12 +205,13 @@ export const CustomPieChart: React.FC<CustomPieChartProps> = ({
             isActive={index === activeIndex}
             onMouseEnter={() => setActiveIndex(index)}
             onMouseLeave={() => setActiveIndex(null)}
+            onClick={onSelect && (() => onSelect(sector.id))}
           />
         ))}
       </g>
-      <g transform={`translate(${cx}, ${pieHeight + 20})`}>
+      {!onSelect && <g transform={`translate(${cx}, ${pieHeight + 20})`}>
           <Legend data={data} activeIndex={activeIndex} setActiveIndex={setActiveIndex} />
-      </g>
+      </g>}
     </svg>
   );
 };

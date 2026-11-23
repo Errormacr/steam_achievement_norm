@@ -6,6 +6,7 @@ import i18n from 'i18next';
 import { Box, Card, CardContent, IconButton, Typography } from '@mui/material';
 
 import AchRareHistogram from '../features/AchRareHistogram';
+import AchRareDiagram from '../features/AchRareDiagram';
 import AchTimeHistogram from '../features/AchTimeHistogram';
 import AchAccPercentHistogram from '../features/AchAccPercentHistogram';
 import GamesByCompletionDiagram from '../features/GamesByCompletionDiagram';
@@ -53,6 +54,11 @@ const StatsPage: React.FC = () => {
         id: 'distribution',
         title: t('achievementsDistributionByPlayers'),
         content: <AchRareHistogram gameAppid={isGlobalStats ? undefined : gameId} />
+      },
+      {
+        id: 'rarity',
+        title: t('achievementsFrequencyByRarity'),
+        content: <AchRareDiagram gameAppid={isGlobalStats ? undefined : gameId} />
       },
       {
         id: 'received-per-day',

@@ -1,13 +1,5 @@
-@use './variables' as *;
-
 .chart-shell {
   min-width: 0;
-}
-
-.chart-shell__actions {
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: 10px;
 }
 
 .chart-state {
@@ -29,6 +21,8 @@
     max-width: 100%;
     height: 300px;
     margin: 0 auto;
+
+    > svg { max-width: 100%; }
   }
 
 }
@@ -57,6 +51,55 @@
   color: var(--ui-muted);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
+  height: 100%;
+  min-height: 140px;
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible {
+    color: var(--ui-accent);
+    background: var(--ui-raised);
+  }
+
+  &:focus-visible { outline-offset: -2px; }
+}
+
+.stats-range-links {
+  margin-top: 8px;
+
+  > summary {
+    color: var(--ui-accent);
+    cursor: pointer;
+  }
+}
+
+.stats-chart-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+  padding: 0;
+  list-style: none;
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 8px;
+    border: 1px solid var(--ui-line);
+    border-radius: 6px;
+    color: var(--ui-fg);
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible { color: var(--ui-accent); }
+  }
+}
+
+.stats-chart-links__swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
 }
 
 .completion-bars__count {
@@ -83,41 +126,33 @@
   }
 }
 
-.date-range-controls {
+.progress-chart-toolbar {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: 14px;
-}
-
-.date-range-controls__row,
-.date-range-controls__shifts,
-.date-range-controls__fields {
-  display: flex;
-  align-items: center;
-  gap: 6px;
   flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px;
+  margin-bottom: 12px;
+  border: 1px solid var(--ui-line);
+  border-radius: 10px;
+  background: var(--ui-nav);
 }
 
-.date-range-controls__field {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0 8px;
-  min-height: 34px;
+.progress-chart-toolbar__dates {
   color: var(--ui-muted);
-  background: var(--ui-nav);
-  border: 1px solid var(--ui-line);
-  border-radius: 7px;
   font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
 
-  input {
-    color: var(--ui-fg);
-    background: transparent;
-    border: 0;
-    font: inherit;
-    color-scheme: dark;
-  }
+.progress-chart-toolbar__count {
+  display: inline-block;
+  min-width: 1.6em;
+  margin-inline-start: 4px;
+  padding-inline: 4px;
+  border-radius: 8px;
+  background: var(--ui-nav);
+  text-align: center;
 }
 
 .stats-control {
@@ -138,12 +173,6 @@
     background: color-mix(in srgb, var(--ui-accent) 15%, var(--ui-surface));
   }
 
-  &--icon {
-    min-width: 34px;
-    padding-inline: 4px;
-    font-weight: 600;
-  }
-
   &:hover:not(:disabled) {
     border-color: var(--ui-accent);
   }
@@ -155,7 +184,6 @@
 }
 
 .stats-control:focus-visible,
-.date-range-controls__field input:focus-visible,
 .selection-modal :is(input, button):focus-visible {
   outline: 2px solid var(--ui-accent);
   outline-offset: 2px;
@@ -163,20 +191,36 @@
 
 .progress-chart {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(100px, 150px);
-  align-items: end;
-  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
 }
 
 .progress-chart__plot {
+  position: relative;
   min-width: 0;
-  height: clamp(190px, 22vw, 260px);
+  height: clamp(250px, 29vw, 340px);
+}
+
+.progress-chart__loading {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  z-index: 1;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--ui-raised);
+  color: var(--ui-muted);
+  font-size: 12px;
+  pointer-events: none;
 }
 
 .progress-chart__legend {
-  display: grid;
-  gap: 5px;
-  margin: 0 0 50px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 140px;
+  overflow: auto;
+  margin: 0;
   padding: 0;
   color: var(--ui-muted);
   font-size: 13px;
@@ -184,9 +228,29 @@
 
   li {
     display: flex;
-    align-items: baseline;
-    gap: 8px;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    padding: 2px 4px 2px 8px;
+    border: 1px solid var(--ui-line);
+    border-radius: 6px;
     overflow-wrap: anywhere;
+  }
+
+  button {
+    display: grid;
+    place-items: center;
+    flex: 0 0 30px;
+    min-height: 30px;
+    color: var(--ui-muted);
+    background: transparent;
+    border: 0;
+    border-radius: 4px;
+    font: inherit;
+    font-size: 18px;
+    cursor: pointer;
+
+    &:hover, &:focus-visible { color: var(--ui-fg); background: var(--ui-raised); }
   }
 }
 
@@ -196,11 +260,73 @@
   border-radius: 50%;
 }
 
+.progress-chart-tooltip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1400;
+  display: grid;
+  gap: 5px;
+  padding: 10px 12px;
+  width: min(320px, calc(100vw - 16px));
+  max-height: min(300px, 50vh);
+  overflow: hidden;
+  box-sizing: border-box;
+  pointer-events: none;
+  background: var(--ui-raised);
+  border: 1px solid var(--ui-line);
+  border-radius: 8px;
+  color: var(--ui-fg);
+  font-size: 13px;
+
+  > div {
+    display: grid;
+    grid-template-columns: 8px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px;
+    overflow-wrap: anywhere;
+  }
+
+  > small { color: var(--ui-muted); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .progress-chart-tooltip { transition: transform 90ms ease-out; }
+}
+
+.progress-chart__first-unlock {
+  margin: 0 0 8px;
+  color: var(--ui-accent);
+  font-size: 13px;
+}
+
 .selection-modal .MuiDialog-paper {
   color: var(--ui-fg);
   background: var(--ui-surface);
   border: 1px solid var(--ui-line);
   border-radius: 16px;
+}
+
+.selection-modal .selection-modal__content {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  padding-bottom: 8px;
+}
+
+.selection-modal__toolbar {
+  display: grid;
+  gap: 8px;
+  padding-bottom: 8px;
+}
+
+.selection-modal__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+
+  span { margin-inline-start: 4px; color: var(--ui-muted); }
 }
 
 .selection-modal__search {
@@ -222,12 +348,15 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin: 12px 0;
 }
 
 .selection-modal__options {
   display: grid;
   gap: 4px;
+  min-height: 0;
+  overflow: auto;
+
+  > p { margin: 10px 0; color: var(--ui-muted); }
 }
 
 .selection-modal__option {
@@ -236,28 +365,28 @@
   gap: 8px;
   min-height: 38px;
   padding: 4px 8px;
+  border: 1px solid transparent;
   border-radius: 7px;
   overflow-wrap: anywhere;
   cursor: pointer;
 
-  &:hover {
+  &:hover, &:focus-within {
     background: var(--ui-raised);
   }
+
+  &:has(:checked) { border-color: var(--ui-line); background: var(--ui-nav); }
+
+  small { display: block; color: var(--ui-muted); }
 
   input {
     accent-color: var(--ui-accent);
   }
 }
 
-@media (max-width: $breakpoint-md) {
-  .progress-chart {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.selection-modal .selection-modal__footer {
+  flex-wrap: wrap;
+  padding: 8px 24px 14px;
+  border-top: 1px solid var(--ui-line);
 
-  .progress-chart__legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 16px;
-    margin: 0;
-  }
+  > span { margin-inline-end: auto; color: var(--ui-muted); font-size: 13px; }
 }

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { I18nextProvider, useTranslation } from 'react-i18next';
 import { FaArrowLeft } from 'react-icons/fa';
 import i18n from 'i18next';
@@ -25,6 +25,7 @@ function getAchievementsStateKey (
 
 const AchPage: React.FC = () => {
   const navigate = useNavigate();
+  const { state } = useLocation();
   const { t, i18n: translation } = useTranslation();
   const { minPercent, maxPercent, date, backWindow, gameAppid } = useParams<{
     minPercent?: string;
@@ -71,6 +72,10 @@ const AchPage: React.FC = () => {
   };
 
   const handleGoBack = () => {
+    if (backWindow === 'Stats' && !state?.fromStats) {
+      navigate(`/Stats/${gameAppid ?? 'undefined'}`);
+      return;
+    }
     if (globalThis.history.length > 1) {
       navigate(-1);
       return;
@@ -129,6 +134,10 @@ const AchPage: React.FC = () => {
   // be forwarded to the API as a filter value.
   const resolvedMinPercent = Number(minPercent);
   const resolvedMaxPercent = Number(maxPercent);
+  const summaryCount = achCount.toLocaleString(translation.language === 'russian' ? 'ru' : 'en');
+  const rarityRange = backWindow === 'Stats' && (resolvedMinPercent > 0 || resolvedMaxPercent < 100)
+    ? ` · ${resolvedMinPercent}–${resolvedMaxPercent}%`
+    : '';
 
   return (
     <I18nextProvider i18n={i18n}>
@@ -159,7 +168,7 @@ const AchPage: React.FC = () => {
               appid={resolvedGameAppid}
               unlocked={1}
               all={!resolvedGameAppid}
-              summary={`${achCount.toLocaleString(translation.language === 'russian' ? 'ru' : 'en')} ${t('Ach').toLocaleLowerCase()}`}
+              summary={`${summaryCount} ${t('Ach').toLocaleLowerCase()}${rarityRange}`}
             />
           ) : <p className="achievement-feedback" role="status">{t('loading')}</p>}
         </Box>
