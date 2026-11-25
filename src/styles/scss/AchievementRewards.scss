@@ -1,0 +1,348 @@
+.achievement-rewards {
+  .MuiBackdrop-root {
+    background: rgb(6 10 16 / 85%);
+  }
+
+  .MuiDialog-paper {
+    width: min(840px, calc(100% - 32px));
+    max-height: calc(100% - 32px);
+    margin: 16px;
+    border: 1px solid var(--ui-line);
+    border-radius: 18px;
+    background: var(--ui-surface);
+    color: var(--ui-fg);
+    box-shadow: 0 24px 90px rgb(0 0 0 / 58%);
+  }
+
+  &__heading {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 22px 24px;
+    border-bottom: 1px solid var(--ui-line);
+    background: radial-gradient(ellipse at 12% 0, rgb(255 190 75 / 14%), transparent 64%), var(--ui-nav);
+  }
+
+  &__trophy {
+    display: grid;
+    flex: none;
+    width: 52px;
+    height: 52px;
+    place-items: center;
+    border: 1px solid rgb(255 197 90 / 48%);
+    border-radius: 14px;
+    background: linear-gradient(145deg, rgb(255 207 114 / 22%), rgb(255 170 61 / 5%));
+    color: #ffcb70;
+
+    .MuiSvgIcon-root { font-size: 28px; }
+  }
+
+  &__heading-copy {
+    min-width: 0;
+
+    .MuiDialogTitle-root {
+      padding: 0;
+      font-size: clamp(19px, 4vw, 28px);
+      font-weight: 700;
+      line-height: 1.15;
+      overflow-wrap: anywhere;
+    }
+
+    p {
+      margin: 5px 0 0;
+      color: var(--ui-muted);
+      font-size: 0.85rem;
+    }
+  }
+
+  .achievement-rewards__content {
+    padding: 20px 24px 24px;
+    overscroll-behavior: contain;
+  }
+
+  &__account {
+    padding: 12px 24px;
+    border-bottom: 1px solid var(--ui-line);
+    background: var(--ui-raised);
+  }
+
+  &__account-heading {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 12px;
+    margin-bottom: 5px;
+    color: var(--ui-muted);
+    font-size: 0.85rem;
+
+    strong { font-variant-numeric: tabular-nums; }
+    [data-direction='1'] { color: var(--ui-success); }
+    [data-direction='-1'] { color: var(--ui-danger); }
+  }
+
+  &__game + &__game {
+    margin-top: 24px;
+  }
+
+  &__game-heading {
+    display: grid;
+    grid-template-columns: 144px minmax(0, 1fr);
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 14px;
+    padding: 10px;
+    border: 1px solid var(--ui-line);
+    border-radius: 12px;
+    background: var(--ui-nav);
+  }
+
+  &__cover {
+    display: block;
+    width: 100%;
+    height: 68px;
+    border-radius: 7px;
+    object-fit: contain;
+    background: var(--ui-bg);
+  }
+
+  &__game-copy h3 {
+    margin: 0 0 10px;
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+
+  &__progress {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+  }
+
+  &__progress-track {
+    flex: 1 1 80px;
+    height: 6px;
+    overflow: hidden;
+    border-radius: 9px;
+    background: var(--ui-line);
+
+    span {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--ui-accent), #9dd7ff);
+      transform: scaleX(clamp(0, var(--reward-progress-to), 1));
+      transform-origin: left center;
+    }
+  }
+
+  &__progress-value {
+    color: var(--ui-muted);
+    font-size: 0.76rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+
+    strong { color: var(--ui-accent); }
+  }
+
+  &__tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__tile {
+    --reward-color: #bdc8d6;
+
+    min-width: 0;
+
+    &[data-rarity='rare4'] { --reward-color: #83f054; }
+    &[data-rarity='rare3'] { --reward-color: #64aaff; }
+    &[data-rarity='rare2'] { --reward-color: #c990ff; }
+    &[data-rarity='rare1'] { --reward-color: #ffbf47; }
+  }
+
+  &__reward-link {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 10px;
+    box-sizing: border-box;
+    height: 100%;
+    min-height: 78px;
+    padding: 10px;
+    border: 1px solid color-mix(in srgb, var(--reward-color) 38%, var(--ui-line));
+    border-radius: 10px;
+    background: linear-gradient(134deg, color-mix(in srgb, var(--reward-color) 9%, var(--ui-raised)), var(--ui-raised) 68%);
+    color: var(--ui-fg);
+    text-decoration: none;
+
+    &:hover { border-color: var(--reward-color); }
+
+    &:focus-visible {
+      outline: 2px solid var(--reward-color);
+      outline-offset: 2px;
+    }
+  }
+
+  &__icon {
+    position: relative;
+    display: grid;
+    box-sizing: border-box;
+    width: 56px;
+    height: 56px;
+    place-items: center;
+    border: 1px solid var(--reward-color);
+    border-radius: 7px;
+    background: var(--ui-bg);
+
+    > :is(img, svg) {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: inherit;
+      object-fit: cover;
+    }
+
+    &::before {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: linear-gradient(115deg, transparent 35%, var(--reward-color), transparent 65%);
+      background-size: 260% 100%;
+      opacity: 0;
+      pointer-events: none;
+      content: '';
+    }
+  }
+
+  &__tile[data-rarity='rare1'] &__icon {
+    box-shadow: 0 0 13px rgb(255 179 56 / 34%);
+
+    &::after {
+      position: absolute;
+      inset: -3px;
+      border: 2px solid #ffe8a3;
+      border-radius: 35%;
+      opacity: 0;
+      pointer-events: none;
+      content: '';
+    }
+  }
+
+  &__sparks {
+    position: absolute;
+    inset: -14px;
+    background:
+      radial-gradient(circle at 12% 24%, #fff0b5 0 2px, transparent 3px),
+      radial-gradient(circle at 22% 76%, #ffb142 0 1.5px, transparent 2.5px),
+      radial-gradient(circle at 45% 8%, #ffc55e 0 2px, transparent 3px),
+      radial-gradient(circle at 72% 88%, #fff0b5 0 1.5px, transparent 2.5px),
+      radial-gradient(circle at 84% 18%, #ffc55e 0 1.5px, transparent 2.5px),
+      radial-gradient(circle at 91% 53%, #fff0b5 0 2px, transparent 3px);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  &__reward-copy {
+    display: grid;
+    min-width: 0;
+    gap: 4px;
+    align-self: center;
+    overflow-wrap: anywhere;
+
+    strong { font-size: 0.87rem; line-height: 1.2; }
+    span { color: var(--ui-muted); font-size: 0.76rem; line-height: 1.32; }
+  }
+
+  &__rarity {
+    color: var(--reward-color);
+    font-size: 0.69rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .achievement-rewards__actions {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px 24px;
+    border-top: 1px solid var(--ui-line);
+    background: var(--ui-nav);
+
+    .MuiButton-root {
+      margin: 0;
+      text-transform: none;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .achievement-rewards--animated {
+    .achievement-rewards__tile {
+      animation: achievement-reward-reveal var(--reward-reveal-duration) cubic-bezier(.18, .7, .25, 1) var(--reward-delay) both;
+
+      &:focus-within { animation: none; }
+    }
+
+    .achievement-rewards__icon::before {
+      animation: achievement-reward-glint var(--reward-reveal-duration) ease-out var(--reward-delay) both;
+    }
+
+    .achievement-rewards__tile[data-rarity='rare1'] {
+      .achievement-rewards__icon::after,
+      .achievement-rewards__sparks {
+        animation: achievement-reward-ripple var(--reward-reveal-duration) ease-out var(--reward-delay) both;
+      }
+    }
+
+    .achievement-rewards__progress-track span {
+      animation: achievement-reward-progress var(--reward-progress-duration) cubic-bezier(.18, .7, .25, 1) var(--reward-progress-delay) both;
+    }
+  }
+}
+
+@keyframes achievement-reward-reveal {
+  0% { opacity: 0; transform: translateY(11px) scale(.93); }
+  60% { opacity: 1; transform: translateY(-2px) scale(1.015); }
+  100% { opacity: 1; transform: none; }
+}
+
+@keyframes achievement-reward-glint {
+  0% { opacity: 0; background-position: 100% 50%; }
+  30% { opacity: .72; }
+  100% { opacity: 0; background-position: 0% 50%; }
+}
+
+@keyframes achievement-reward-ripple {
+  0%, 10% { opacity: 0; transform: scale(.7); }
+  28% { opacity: .9; }
+  100% { opacity: 0; transform: scale(1.4); }
+}
+
+@keyframes achievement-reward-progress {
+  from { transform: scaleX(clamp(0, var(--reward-progress-from), 1)); }
+  to { transform: scaleX(clamp(0, var(--reward-progress-to), 1)); }
+}
+
+@media (max-width: 670px) {
+  .achievement-rewards__tiles { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 470px) {
+  .achievement-rewards {
+    &__heading, &__account, .achievement-rewards__content, .achievement-rewards__actions {
+      padding-inline: 14px;
+    }
+
+    &__heading { gap: 11px; }
+    &__trophy { width: 42px; height: 42px; }
+    &__game-heading { grid-template-columns: 80px minmax(0, 1fr); gap: 9px; }
+    &__cover { height: 52px; }
+    &__reward-link { gap: 8px; }
+    &__icon { width: 45px; height: 45px; }
+  }
+}

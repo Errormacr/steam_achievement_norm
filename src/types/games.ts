@@ -13,7 +13,24 @@ export interface UpdatedGame {
 export interface UpdateGameEvent {
     appid: number;
     gamename: string;
+    reward?: AchievementRewardGame;
 }
+export interface AchievementReward {
+    name: string;
+    displayName: string;
+    description: string;
+    icon: string | null;
+    percent: number;
+}
+export interface AchievementRewardGame {
+    appid: number;
+    gameName: string;
+    capsuleUrl: string | null;
+    previousPercent: number;
+    percent: number;
+    achievements: AchievementReward[];
+}
+export type ShowAchievementRewards = (rewards: AchievementRewardGame[], accountProgress?: Percent) => void;
 export interface UpdateErrorEvent extends UpdateGameEvent {
     message: string;
 }

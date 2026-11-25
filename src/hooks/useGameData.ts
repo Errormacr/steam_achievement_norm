@@ -1,7 +1,7 @@
 import { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
-import { GameDataRow, GameDataWithAch } from '../types';
+import { AchievementRewardGame, GameDataRow, GameDataWithAch, Percent, ShowAchievementRewards } from '../types';
 import { ApiService } from '../services/api.services';
 import { logger } from '../utils/logger';
 
@@ -33,7 +33,7 @@ async function readGame(steamId: string, appid: string, language: string, signal
   };
 }
 
-export function useGameData (steamId: string | null, appid: string, language: string) {
+export function useGameData (steamId: string | null, appid: string, language: string, showRewards?: ShowAchievementRewards) {
   const { t } = useTranslation();
   const [game, setGame] = useState<Game | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -54,14 +54,16 @@ export function useGameData (steamId: string | null, appid: string, language: st
     updatingRef.current = true;
     setIsUpdating(true);
     try {
-      const response = await ApiService.put<GameDataRow | null>(
+      const response = await ApiService.put<(GameDataRow & { reward?: AchievementRewardGame; accountProgress?: Percent }) | null>(
         `steam-api/all-user-ach-data/${steamId}/game/${appid}?lang=${language}`
       );
       ApiService.invalidateAccount(steamId);
       if (signal.aborted) return;
 
       setAchievementRevision(revision => revision + 1);
-      if (response && response.unlockedCount !== undefined) {
+      if (response?.reward?.achievements.length) {
+        showRewards?.([response.reward], response.accountProgress);
+      } else if (response && response.unlockedCount !== undefined) {
         toast.success(`${t('GameUpdateSuccess')}\n${t('Gained')} ${response.unlockedCount - game.gained}`);
       } else {
         toast.warn(t('noGames'));
@@ -78,7 +80,7 @@ export function useGameData (steamId: string | null, appid: string, language: st
       updatingRef.current = false;
       if (!signal.aborted) setIsUpdating(false);
     }
-  }, [appid, game, language, steamId, t]);
+  }, [appid, game, language, showRewards, steamId, t]);
 
   useEffect(() => {
     const signal = pageRequest.current?.signal;

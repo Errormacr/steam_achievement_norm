@@ -6,9 +6,10 @@ import ChangeAccount from '../pages/changeAccount';
 import Settings from '../pages/Settings';
 import ChangeKey from '../features/ChangeKey';
 import UpdateUserData from '../features/UpdateUserData';
+import type { ShowAchievementRewards } from '../types';
 import '../styles/scss/Header.scss';
 
-const Header: React.FC<{ onDataUpdated: () => void }> = ({ onDataUpdated }) => {
+const Header: React.FC<{ onDataUpdated: () => void; showRewards: ShowAchievementRewards; rewardsVisible: boolean }> = ({ onDataUpdated, showRewards, rewardsVisible }) => {
   const { pathname } = useLocation();
   const { t } = useTranslation();
   const game = matchPath('/GamePage/:appid/:backWindow', pathname);
@@ -49,7 +50,7 @@ const Header: React.FC<{ onDataUpdated: () => void }> = ({ onDataUpdated }) => {
         <div className="header-actions">
           <ChangeAccount triggerLabel={t('Accounts')} updatePage={handleRerender} />
           <ChangeKey triggerLabel={t('headerApiKey')} />
-          <UpdateUserData triggerLabel={t('Update')} rerender={onDataUpdated} />
+          <UpdateUserData triggerLabel={t('Update')} rerender={onDataUpdated} showRewards={showRewards} rewardsVisible={rewardsVisible} />
           <Settings />
         </div>
       </div>

@@ -6,15 +6,18 @@ import { GrUpdate } from 'react-icons/gr';
 import UpdateProgress from './UpdateGameProgress';
 import UpdateModal from './UpdateModal';
 import { useUpdateSocket } from '../hooks/useUpdateSocket';
+import type { ShowAchievementRewards } from '../types';
 
-export default function UpdateUserData ({ rerender, triggerLabel }: Readonly<{
+export default function UpdateUserData ({ rerender, triggerLabel, showRewards, rewardsVisible }: Readonly<{
   rerender: () => void;
   triggerLabel?: string;
+  showRewards: ShowAchievementRewards;
+  rewardsVisible: boolean;
 }>): React.JSX.Element {
   const { t } = useTranslation();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [progressDismissed, setProgressDismissed] = useState(false);
-  const { isUpdating, startUpdate, progress, initialImportPhase, dismissInitialImportResult } = useUpdateSocket(rerender);
+  const { isUpdating, startUpdate, progress, initialImportPhase, dismissInitialImportResult } = useUpdateSocket(rerender, showRewards);
 
   const handleUpdate = (type: string) => {
     startUpdate(type);
@@ -62,13 +65,13 @@ export default function UpdateUserData ({ rerender, triggerLabel }: Readonly<{
         </IconButton>
       )}
       <UpdateModal
-        isOpen={isModalOpen}
+        isOpen={isModalOpen && !rewardsVisible}
         onClose={() => setIsModalOpen(false)}
         onUpdate={handleUpdate}
       />
 
       <UpdateProgress
-        open={Boolean(isUpdating || initialImportPhase) && !progressDismissed}
+        open={Boolean(isUpdating || initialImportPhase) && !progressDismissed && !rewardsVisible}
         onClose={closeProgress}
         initialImportPhase={initialImportPhase}
         onRetry={() => void startUpdate('all-force')}

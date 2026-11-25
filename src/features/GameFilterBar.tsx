@@ -19,7 +19,7 @@ interface GameFilterBarProps {
 }
 
 export function GameFilterBar ({ filters, onFilterChange }: Readonly<GameFilterBarProps>) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [timeFilterDropdownOpen, setTimeFilterDropdownOpen] = useState(false);
   const [completedFilterDropdownOpen, setCompletedFilterDropdownOpen] = useState(false);
@@ -27,6 +27,11 @@ export function GameFilterBar ({ filters, onFilterChange }: Readonly<GameFilterB
   const listRef = useClickOutside(() => setDropdownOpen(false));
   const filterTimeListRef = useClickOutside(() => setTimeFilterDropdownOpen(false));
   const filterCompletedListRef = useClickOutside(() => setCompletedFilterDropdownOpen(false));
+  const playtime = new Intl.NumberFormat(i18n.language === 'russian' ? 'ru' : 'en', {
+    style: 'unit', unit: 'hour', unitDisplay: 'long'
+  });
+  const playtimeLabel = (hours: string) => t('GamesMinimumPlaytime', { duration: playtime.format(Number(hours)) });
+  const completionValue = filters.selectedCompletionFilterValue === 'Completed' ? 'percent99-100' : filters.selectedCompletionFilterValue;
 
   const handleSearchInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     onFilterChange({ ...filters, searchQuery: e.target.value });
@@ -43,7 +48,7 @@ export function GameFilterBar ({ filters, onFilterChange }: Readonly<GameFilterB
   };
 
   const handleCompletionFilterItemClick = (value: string) => {
-    onFilterChange({ ...filters, selectedCompletionFilterValue: filters.selectedCompletionFilterValue === value ? null : value });
+    onFilterChange({ ...filters, selectedCompletionFilterValue: completionValue === value ? null : value });
     setCompletedFilterDropdownOpen(false);
   };
 
@@ -52,10 +57,9 @@ export function GameFilterBar ({ filters, onFilterChange }: Readonly<GameFilterB
   };
 
   const selectedSortingOption = SORTING_OPTIONS.find((option) => option.value === filters.selectedValue);
-  const selectedTimeFilterOption = TIME_FILTER_OPTIONS.find(
-    (option) => option.value === filters.selectedTimeFilterValue
-  );
-  const selectedCompletionFilterOption = filters.selectedCompletionFilterValue ?? null;
+  const selectedTimeFilterOption = TIME_FILTER_OPTIONS.find(option => option === filters.selectedTimeFilterValue);
+  const selectedCompletionFilterOption = COMPLETION_FILTER_OPTIONS.find(option => option === completionValue);
+  const sortDirectionLabel = t(filters.desc ? 'GamesSortAscending' : 'GamesSortDescending');
 
   return (
     <div className="gameFilterCont">
@@ -98,6 +102,7 @@ export function GameFilterBar ({ filters, onFilterChange }: Readonly<GameFilterB
           {filters.selectedTimeFilterValue != null && (
             <ResetButton
               onReset={() => onFilterChange({ ...filters, selectedTimeFilterValue: null })}
+              label={t('GamesResetPlaytimeFilter')}
               className="cross"
             />
           )}
@@ -107,21 +112,21 @@ export function GameFilterBar ({ filters, onFilterChange }: Readonly<GameFilterB
             onClick={() => setTimeFilterDropdownOpen(!timeFilterDropdownOpen)}
             aria-expanded={timeFilterDropdownOpen}
           >
-            {selectedTimeFilterOption ? t(selectedTimeFilterOption.label) : t('TimeFilter')}
+            {selectedTimeFilterOption ? playtimeLabel(selectedTimeFilterOption) : t('TimeFilter')}
           </button>
           {timeFilterDropdownOpen && (
             <ul className="dropdown-list">
-              {TIME_FILTER_OPTIONS.map((filter) => (
+              {TIME_FILTER_OPTIONS.map((hours) => (
                 <li
-                  key={filter.value}
-                  className={filters.selectedTimeFilterValue === filter.value ? 'active' : ''}
+                  key={hours}
+                  className={filters.selectedTimeFilterValue === hours ? 'active' : ''}
                 >
                   <button
                     type="button"
-                    className={filters.selectedTimeFilterValue === filter.value ? 'active' : ''}
-                    onClick={() => handleTimeFilterItemClick(filter.value)}
+                    className={filters.selectedTimeFilterValue === hours ? 'active' : ''}
+                    onClick={() => handleTimeFilterItemClick(hours)}
                   >
-                    {t(filter.label)}
+                    {playtimeLabel(hours)}
                   </button>
                 </li>
               ))}
@@ -132,6 +137,7 @@ export function GameFilterBar ({ filters, onFilterChange }: Readonly<GameFilterB
           {filters.selectedCompletionFilterValue != null && (
             <ResetButton
               onReset={() => onFilterChange({ ...filters, selectedCompletionFilterValue: null })}
+              label={t('GamesResetCompletionFilter')}
               className="cross"
             />
           )}
@@ -141,18 +147,18 @@ export function GameFilterBar ({ filters, onFilterChange }: Readonly<GameFilterB
             onClick={() => setCompletedFilterDropdownOpen(!completedFilterDropdownOpen)}
             aria-expanded={completedFilterDropdownOpen}
           >
-            {selectedCompletionFilterOption ? t(selectedCompletionFilterOption) : t('CompletedFilter')}
+            {selectedCompletionFilterOption ? t(selectedCompletionFilterOption) : t('GamesCompletionFilter')}
           </button>
           {completedFilterDropdownOpen && (
             <ul className="dropdown-list">
               {COMPLETION_FILTER_OPTIONS.map((filterValue) => (
                 <li
                   key={filterValue}
-                  className={filters.selectedCompletionFilterValue === filterValue ? 'active' : ''}
+                  className={completionValue === filterValue ? 'active' : ''}
                 >
                   <button
                     type="button"
-                    className={filters.selectedCompletionFilterValue === filterValue ? 'active' : ''}
+                    className={completionValue === filterValue ? 'active' : ''}
                     onClick={() => handleCompletionFilterItemClick(filterValue)}
                   >
                     {t(filterValue)}
@@ -166,8 +172,8 @@ export function GameFilterBar ({ filters, onFilterChange }: Readonly<GameFilterB
           type="button"
           className="arrows-container-light"
           onClick={handleToggleArrows}
-          aria-label={t('SortBy')}
-          aria-pressed={filters.desc}
+          aria-label={sortDirectionLabel}
+          title={sortDirectionLabel}
         >
           {filters.desc ? <FaArrowDown aria-hidden="true" /> : <FaArrowUp aria-hidden="true" />}
         </button>

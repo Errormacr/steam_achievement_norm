@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import i18n from 'i18next';
-import { InitialImportPhase, Percent, ProfileUpdateResponse, UpdateErrorEvent, UpdateGameEvent, UpdateStatusEvent } from '../types';
+import { AchievementRewardGame, InitialImportPhase, Percent, ProfileUpdateResponse, ShowAchievementRewards, UpdateErrorEvent, UpdateGameEvent, UpdateStatusEvent } from '../types';
 import { useSocket } from '../features/SocketProvider';
 import { ApiService } from '../services/api.services';
 import { logger } from '../utils/logger';
@@ -10,7 +10,16 @@ import { clearPendingInitialImport, hasPendingInitialImport } from '../utils/ini
 
 type JobEvent<T> = T & { jobId?: string };
 
-export function useUpdateSocket (rerender: () => void) {
+interface UpdateJob {
+  id: string;
+  steamId: string;
+  type: string;
+  initialImport: boolean;
+  rewards: Map<number, AchievementRewardGame>;
+  accountProgress?: Percent;
+}
+
+export function useUpdateSocket (rerender: () => void, showRewards: ShowAchievementRewards) {
   const socket = useSocket();
   const { t } = useTranslation();
   const [isUpdating, setIsUpdating] = useState(false);
@@ -21,7 +30,7 @@ export function useUpdateSocket (rerender: () => void) {
   const [updateErrors, setUpdateErrors] = useState<string[]>([]);
   const [isError, setIsError] = useState(false);
   const [initialImportResult, setInitialImportResult] = useState<'failed' | 'completed'>();
-  const activeJob = useRef<{ id: string; steamId: string; type: string; initialImport: boolean }>();
+  const activeJob = useRef<UpdateJob>();
   const automaticAttempts = useRef(new Set<string>());
 
   const startUpdate = useCallback(async (requestedType: string) => {
@@ -40,7 +49,7 @@ export function useUpdateSocket (rerender: () => void) {
     }
 
     const jobId = globalThis.crypto.randomUUID();
-    activeJob.current = { id: jobId, steamId, type, initialImport };
+    activeJob.current = { id: jobId, steamId, type, initialImport, rewards: new Map() };
     setIsUpdating(true);
     setIsError(false);
     setUpdateErrors([]);
@@ -74,6 +83,11 @@ export function useUpdateSocket (rerender: () => void) {
     if (!socket) return;
 
     const isCurrentJob = (event: { jobId?: string }) => Boolean(activeJob.current && event.jobId === activeJob.current.id);
+    const revealRewards = (job: UpdateJob) => {
+      if (job.rewards.size && localStorage.getItem('steamId') === job.steamId) {
+        showRewards([...job.rewards.values()], job.accountProgress);
+      }
+    };
     const handleConnect = () => setIsConnected(true);
     const handleTransportFailure = () => {
       setIsConnected(false);
@@ -82,6 +96,7 @@ export function useUpdateSocket (rerender: () => void) {
       if (steamId && hasPendingInitialImport(steamId)) setInitialImportResult('failed');
       if (!job) return;
       activeJob.current = undefined;
+      revealRewards(job);
       setIsUpdating(false);
       setIsError(true);
       toast.error(t('connectionError'));
@@ -90,6 +105,7 @@ export function useUpdateSocket (rerender: () => void) {
       const job = activeJob.current;
       if (!job || data.jobId !== job.id) return;
       activeJob.current = undefined;
+      revealRewards(job);
       if (data.success && (job.initialImport || job.type === 'recent')) {
         sessionStorage.setItem(`updated:${job.steamId}`, 'true');
       }
@@ -119,7 +135,9 @@ export function useUpdateSocket (rerender: () => void) {
       rerender();
     };
     const handleChange = (data: JobEvent<Percent>) => {
-      if (!isCurrentJob(data)) return;
+      const job = activeJob.current;
+      if (!job || data.jobId !== job.id) return;
+      job.accountProgress = data;
       toast.success(`+ ${data.change.toFixed(2)}% ${t('averageUp')}`);
     };
     const handleGameCount = (data: JobEvent<{ count: number }>) => {
@@ -130,7 +148,11 @@ export function useUpdateSocket (rerender: () => void) {
       }
     };
     const handleUpdateGame = (data: JobEvent<UpdateGameEvent>) => {
-      if (!isCurrentJob(data)) return;
+      const job = activeJob.current;
+      if (!job || data.jobId !== job.id) return;
+      if (!job.initialImport && data.reward?.achievements.length) {
+        job.rewards.set(data.reward.appid, data.reward);
+      }
       setFinishedGameCount((prev) => prev + 1);
       setUpdatedGames((prev) => [data.gamename, ...prev.slice(0, 19)]);
     };
@@ -159,7 +181,7 @@ export function useUpdateSocket (rerender: () => void) {
       socket.off('updateError', handleUpdateError);
       socket.off('connect_error', handleTransportFailure);
     };
-  }, [socket, rerender, t]);
+  }, [socket, rerender, showRewards, t]);
 
   useEffect(() => {
     const steamId = localStorage.getItem('steamId');

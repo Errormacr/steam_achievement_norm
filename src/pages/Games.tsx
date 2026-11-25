@@ -78,7 +78,12 @@ function GamesPage ({ storageKey, completionBucket, chartContext }: Readonly<{
     Boolean(savedState && savedState.scrollY > 0)
   );
 
-  const [filters, setFilters] = useState<Filters>(savedState?.filters ?? state?.initialFilters ?? DEFAULT_FILTERS);
+  const [filters, setFilters] = useState<Filters>(() => {
+    const initial: Filters = savedState?.filters ?? state?.initialFilters ?? DEFAULT_FILTERS;
+    return initial.selectedCompletionFilterValue === 'percent90-100'
+      ? { ...initial, selectedCompletionFilterValue: 'percent90-99' }
+      : initial;
+  });
 
   const { games, count, isLoading, hasError, hasMore, loadMore, page, retry } = useGamesData({
     orderBy: filters.selectedValue,
@@ -185,7 +190,8 @@ function GamesPage ({ storageKey, completionBucket, chartContext }: Readonly<{
         <div className="games-page__filters">
           <GameFilterBar filters={filters} onFilterChange={handleFilterChange} />
           {completionBucket && (
-            <Button variant="outlined" onClick={() => handleFilterChange(filters, true)}>
+            <Button variant="outlined" aria-label={t('GamesResetCompletionRange', { range: formatCompletionBucket(completionBucket) })}
+              onClick={() => handleFilterChange(filters, true)}>
               {t('statsCompletionFilter', { range: formatCompletionBucket(completionBucket) })} ×
             </Button>
           )}

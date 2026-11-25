@@ -4,16 +4,18 @@ import { useTranslation } from 'react-i18next';
 interface ResetButtonProps {
   onReset: () => void;
   className?: string;
+  label?: string;
 }
 
-export const ResetButton: React.FC<ResetButtonProps> = ({ onReset, className = 'reset-button' }) => {
+export const ResetButton: React.FC<ResetButtonProps> = ({ onReset, className = 'reset-button', label }) => {
   const { t } = useTranslation();
   return (
     <button
       type="button"
       onClick={onReset}
       className={className}
-      aria-label={t('resetSelection')}
+      aria-label={label ?? t('resetSelection')}
+      title={label}
     >
       <svg
         viewBox="0 0 12 12"

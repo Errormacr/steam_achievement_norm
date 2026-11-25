@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
 import { I18nextProvider, useTranslation } from 'react-i18next';
 import { ArrowBack } from '@mui/icons-material';
 import i18n from 'i18next';
@@ -9,6 +9,7 @@ import ActionBar from '../components/ActionBar';
 import { GoalButton } from '../components/GoalButton';
 import { useGameData } from '../hooks/useGameData';
 import AchievementsDisplay from '../features/AchievementsDisplay';
+import type { ShowAchievementRewards } from '../types';
 import '../styles/scss/PageShell.scss';
 import '../styles/scss/GamePage.scss';
 
@@ -25,7 +26,8 @@ const GamePageContent: React.FC<{ steamId: string | null; appid: string; languag
   const navigate = useNavigate();
   const { state } = useLocation();
   const { backWindow } = useParams<{ backWindow: string }>();
-  const { game, loaded, fetchUpdatedGameData, achievementRevision, isUpdating } = useGameData(steamId, appid, language);
+  const showRewards = useOutletContext<ShowAchievementRewards | undefined>();
+  const { game, loaded, fetchUpdatedGameData, achievementRevision, isUpdating } = useGameData(steamId, appid, language, showRewards);
   const [tableOrBox, setTableOrBox] = useState(true);
   const [searchParams, setSearchParams] = useSearchParams();
   const status = searchParams.get('status');

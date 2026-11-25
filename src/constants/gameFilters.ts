@@ -5,19 +5,19 @@ export const SORTING_OPTIONS = [
   },
   {
     value: 'percent',
-    label: 'PercentAchSort'
+    label: 'GamesSortCompletion'
   },
   {
     value: 'allAchCount',
-    label: 'AllAChInGameSort'
+    label: 'GamesSortTotalAchievements'
   },
   {
     value: 'unlockedCount',
-    label: 'GainedAchSort'
+    label: 'GamesSortUnlockedAchievements'
   },
   {
     value: 'notUnlockedCount',
-    label: 'NonGainedAchSort'
+    label: 'GamesSortLockedAchievements'
   },
   {
     value: 'playtime',
@@ -25,18 +25,11 @@ export const SORTING_OPTIONS = [
   }
 ];
 
-export const TIME_FILTER_OPTIONS = [
-  { value: '1000', label: 'Above1000hour' },
-  { value: '500', label: 'Above500hour' },
-  { value: '100', label: 'Above100hour' },
-  { value: '50', label: 'Above50hour' },
-  { value: '20', label: 'Above20hour' },
-  { value: '2', label: 'Above2hour' }
-];
+export const TIME_FILTER_OPTIONS = ['1000', '500', '100', '50', '20', '2'];
 
 export const COMPLETION_FILTER_OPTIONS = [
   'percent99-100',
-  'percent90-100',
+  'percent90-99',
   'percent80-90',
   'percent70-80',
   'percent60-70',
