@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -14,28 +14,26 @@ import {
   Grid,
   Chip,
 } from '@mui/material';
-import { Achievements, AchievmentsFromView, Game, GameDataWithAch, GamePageProps } from '../types';
+import { GameDataRow, GameDataWithAch, GamePageProps } from '../types';
 import { ApiService } from '../services/api.services';
 import { logger } from '../utils/logger';
 import { getAchievementRarity } from '../utils/achievementRarity';
+import { getAchievementDate } from '../utils/achievementDate';
 import AchievementFallbackIcon from './AchievementFallbackIcon';
 import { buildCapsuleImageUrl, GameCapsuleFallback, getDefaultCapsuleUrl } from './GameCapsuleImage';
 import '../styles/scss/GameCard.scss';
 
-const GameCard: React.FC<GamePageProps & { onOpen?: () => void; footer?: React.ReactNode }> = ({ appid, backWindow, onOpen, footer }) => {
+const GameCard: React.FC<GamePageProps & { onOpen?: () => void; footer?: React.ReactNode; summary?: GameDataRow }> = ({ appid, backWindow, onOpen, footer, summary }) => {
   const navigate = useNavigate();
   const { t, i18n } = useTranslation();
   const language = i18n.language;
 
-  const [percent, setPercent] = useState(0);
-  const [lastLaunchTime, setLastLaunchTime] = useState('');
-  const [playtime, setPlaytime] = useState(0);
-  const [all, setAll] = useState(0);
-  const [gained, setGained] = useState(0);
-  const [gameName, setGameName] = useState('');
-  const [game, setGame] = useState<Game | null>(null);
-  const [aches, setAches] = useState<AchievmentsFromView[]>([]);
+  const [detailResult, setDetailResult] = useState<{ path: string; game: GameDataWithAch }>();
   const [failedCoverUrl, setFailedCoverUrl] = useState<string>();
+  const steamId = localStorage.getItem('steamId');
+  const detailPath = steamId && !summary?.achievementPreview
+    ? `user/${steamId}/game/${appid}/data?language=${language}`
+    : undefined;
 
   const logging = (currentAppid: number, currentBackWindow: string) => {
     onOpen?.();
@@ -44,51 +42,29 @@ const GameCard: React.FC<GamePageProps & { onOpen?: () => void; footer?: React.R
     });
   };
 
-  const updateGame = useCallback(async () => {
-    const dataSteamId = localStorage.getItem('steamId');
-    if (!dataSteamId) return;
-
-    try {
-      const gameData = await ApiService.get<GameDataWithAch>(
-        `user/${dataSteamId}/game/${appid}/data?language=${language}`
-      );
-
-      // A freshly added game has no userData row yet; treat it as zeroed
-      // instead of throwing on userData[0].
-      const userData = gameData?.userData?.[0];
-
-      setPercent(userData?.percent ?? 0);
-      setAll(gameData.achievementCount ?? gameData.achievementsFromView?.length ?? 0);
-      setGained(userData?.gainedAch ?? 0);
-      setPlaytime(Number(userData?.playtime?.toFixed(2) ?? 0));
-      setGameName(gameData.gamename);
-      setGame({
-        appid: gameData.appid,
-        gamename: gameData.gamename,
-        lowerGamename: gameData.lowerGamename,
-        capsuleUrl: gameData.capsuleUrl,
-        headerUrl: gameData.headerUrl,
-        libraryCapsule2xUrl: gameData.libraryCapsule2xUrl,
-        imageUrlUpdatedAt: gameData.imageUrlUpdatedAt,
-      });
-      setLastLaunchTime(`${userData?.lastLaunchTime ?? ''}`);
-      setAches(
-        (gameData.achievementsFromView ?? [])
-          .toSorted((a: Achievements, b: Achievements) =>
-            new Date(b.unlockedDate).getTime() - new Date(a.unlockedDate).getTime()
-          )
-          .filter((achievement) => userData?.percent !== 100 || achievement.unlocked)
-          .slice(0, 7)
-      );
-    } catch (error) {
-      logger.error(`Failed to load game data for appid ${appid}`, error);
-    }
-  }, [appid, language]);
-
   useEffect(() => {
-    void updateGame();
-  }, [updateGame]);
+    if (!detailPath) return;
+    let active = true;
+    ApiService.get<GameDataWithAch>(detailPath)
+      .then(game => { if (active) setDetailResult({ path: detailPath, game }); })
+      .catch(error => logger.error(`Failed to load game data for appid ${appid}`, error));
+    return () => { active = false; };
+  }, [appid, detailPath]);
 
+  const details = detailResult?.path === detailPath ? detailResult?.game : undefined;
+  const game = summary?.game ?? details;
+  const userData = details?.userData?.[0];
+  const percent = summary?.percent ?? userData?.percent ?? 0;
+  const all = summary?.allAchCount ?? details?.achievementCount ?? details?.achievementsFromView?.length ?? 0;
+  const gained = summary?.unlockedCount ?? userData?.gainedAch ?? 0;
+  const playtime = Number((summary?.playtime ?? userData?.playtime ?? 0).toFixed(2));
+  const lastLaunchTime = String(summary?.lastLaunchTime ?? userData?.lastLaunchTime ?? '');
+  const gameName = game?.gamename ?? '';
+  const aches = summary?.achievementPreview ?? (details?.achievementsFromView ?? [])
+    .toSorted((a, b) => Number(b.unlocked) - Number(a.unlocked) ||
+      (new Date(b.unlockedDate ?? 0).getTime() || 0) - (new Date(a.unlockedDate ?? 0).getTime() || 0))
+    .filter(achievement => percent !== 100 || achievement.unlocked)
+    .slice(0, 7);
   const fallbackImageUrl = getDefaultCapsuleUrl(appid);
   const capsuleImageUrl = buildCapsuleImageUrl(appid, game?.capsuleUrl);
   const locale = language === 'russian' ? 'ru' : 'en';
@@ -131,6 +107,7 @@ const GameCard: React.FC<GamePageProps & { onOpen?: () => void; footer?: React.R
             {aches.map((achievement) => {
               const icon = achievement.unlocked ? achievement.icon : achievement.grayIcon;
               const hasIcon = Boolean(icon);
+              const date = getAchievementDate(achievement.unlocked, achievement.unlockedDate, language);
               return (
                 <Grid
                   key={achievement.name}
@@ -144,9 +121,9 @@ const GameCard: React.FC<GamePageProps & { onOpen?: () => void; footer?: React.R
                       <Typography variant="caption" color="text.secondary">
                         {t('profileAchievementRarity', { rarity: `${achievement.percent.toLocaleString(locale, { maximumFractionDigits: 2 })}%` })}
                       </Typography>
-                      {achievement.unlocked && achievement.unlockedDate && (
+                      {achievement.unlocked && (
                         <Typography variant="caption" display="block" color="text.secondary">
-                          {t('profileAchievementDate', { date: new Date(achievement.unlockedDate).toLocaleString(locale) })}
+                          {date ? t('profileAchievementDate', { date: date.detail }) : t('achievementDateUnknown')}
                         </Typography>
                       )}
                     </React.Fragment>

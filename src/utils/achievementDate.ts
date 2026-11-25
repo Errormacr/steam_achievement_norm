@@ -1,8 +1,8 @@
-export function getAchievementDate (unlocked: boolean, unlockedDate: Date | null, language: string) {
+export function getAchievementDate (unlocked: boolean, unlockedDate: Date | string | null, language: string) {
   if (!unlocked || !unlockedDate) return null;
 
   const value = new Date(unlockedDate);
-  if (!Number.isFinite(value.getTime())) return null;
+  if (!(value.getTime() > 0)) return null;
 
   const locale = language === 'russian' ? 'ru' : 'en';
   const label = value.toLocaleDateString(locale, { dateStyle: 'medium' });

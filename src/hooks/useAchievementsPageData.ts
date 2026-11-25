@@ -3,6 +3,7 @@ import { ApiService } from '../services/api.services';
 import { AchievmentsFromView, Pagination } from '../types';
 import i18n from 'i18next';
 import { logger } from '../utils/logger';
+import { achievementDateFilter } from '../utils/achievementDateFilter';
 
 interface AchPageParams {
     minPercent?: string;
@@ -37,7 +38,8 @@ export const useAchievementsPageData = ({ minPercent, maxPercent, date, gameAppi
           desc: '1',
           language: i18n.language,
           page: '1',
-          pageSize: '0'
+          pageSize: '0',
+          ...achievementDateFilter(date)
         });
 
         if (unlocked === 0 || unlocked === 1) {
@@ -46,10 +48,6 @@ export const useAchievementsPageData = ({ minPercent, maxPercent, date, gameAppi
 
         if (minPercent) queryParams.set('percentMin', minPercent);
         if (maxPercent) queryParams.set('percentMax', maxPercent);
-
-        if (date && date !== 'undefined') {
-          queryParams.set('unlockedDate', date);
-        }
 
         if (gameAppid && +gameAppid) {
           queryParams.set('appid', gameAppid);

@@ -4,9 +4,13 @@ import { MakerZIP } from '@electron-forge/maker-zip';
 import { MakerDeb } from '@electron-forge/maker-deb';
 import { MakerRpm } from '@electron-forge/maker-rpm';
 import { VitePlugin } from '@electron-forge/plugin-vite';
+import { runtimeDirectory, stageServerRuntime } from './scripts/stage-server-runtime.cjs';
 
 const config: ForgeConfig = {
-  packagerConfig: {},
+  packagerConfig: { extraResource: [runtimeDirectory] },
+  hooks: {
+    prePackage: async (_config, platform, arch) => stageServerRuntime(platform, arch)
+  },
   rebuildConfig: {},
   makers: [new MakerSquirrel({}), new MakerZIP(), new MakerRpm({}), new MakerDeb({})],
   plugins: [

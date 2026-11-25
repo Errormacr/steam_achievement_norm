@@ -14,7 +14,7 @@ export default function UpdateUserData ({ rerender, triggerLabel }: Readonly<{
   const { t } = useTranslation();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [progressDismissed, setProgressDismissed] = useState(false);
-  const { isUpdating, startUpdate, progress } = useUpdateSocket(rerender);
+  const { isUpdating, startUpdate, progress, initialImportPhase, dismissInitialImportResult } = useUpdateSocket(rerender);
 
   const handleUpdate = (type: string) => {
     startUpdate(type);
@@ -22,8 +22,16 @@ export default function UpdateUserData ({ rerender, triggerLabel }: Readonly<{
     setIsModalOpen(false);
   };
   const openUpdate = () => {
-    if (isUpdating) setProgressDismissed(false);
-    else setIsModalOpen(true);
+    if (isUpdating || (initialImportPhase && initialImportPhase !== 'completed')) {
+      setProgressDismissed(false);
+    } else {
+      dismissInitialImportResult();
+      setIsModalOpen(true);
+    }
+  };
+  const closeProgress = () => {
+    setProgressDismissed(true);
+    if (initialImportPhase === 'completed') dismissInitialImportResult();
   };
   const disabled = !localStorage.getItem('steamId');
   const label = t('updateUserDataHeading');
@@ -60,8 +68,10 @@ export default function UpdateUserData ({ rerender, triggerLabel }: Readonly<{
       />
 
       <UpdateProgress
-        open={isUpdating && !progressDismissed}
-        onClose={() => setProgressDismissed(true)}
+        open={Boolean(isUpdating || initialImportPhase) && !progressDismissed}
+        onClose={closeProgress}
+        initialImportPhase={initialImportPhase}
+        onRetry={() => void startUpdate('all-force')}
         progress={progress}
       />
     </I18nextProvider>

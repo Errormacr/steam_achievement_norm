@@ -4,6 +4,7 @@ export interface UserData {
     user : User;
     gameCount : number;
     achCount : number;
+    undatedAchCount?: number;
 }
 
 export interface User {

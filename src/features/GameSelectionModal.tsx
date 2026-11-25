@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Dialog, DialogActions, DialogContent, DialogTitle } from '@mui/material';
+import type { ProgressChartGame } from '../types';
 import '../styles/scss/DashboardWidgets.scss';
 
 interface GameSelectionModalProps {
   onClose: () => void;
-  allGames: string[];
-  selectedGames: string[];
-  onApply: (selected: string[]) => void;
+  allGames: ProgressChartGame[];
+  selectedGames: number[];
+  onApply: (selected: number[]) => void;
 }
 
 export const GameSelectionModal: React.FC<GameSelectionModalProps> = ({
@@ -21,18 +22,19 @@ export const GameSelectionModal: React.FC<GameSelectionModalProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [onlySelected, setOnlySelected] = useState(false);
 
-  const available = new Set(allGames);
+  const available = new Map(allGames.map(game => [game.appid, game.name]));
   const selected = new Set(tempSelectedGames);
   const term = searchQuery.trim().toLowerCase();
-  const filteredGames = [...(onlySelected ? selected : available)]
-    .filter(name => name.toLowerCase().includes(term))
-    .sort((a, b) => a.localeCompare(b));
+  const filteredGames = [...(onlySelected ? selected : available.keys())]
+    .map(appid => ({ appid, name: available.get(appid) ?? `AppID: ${appid}` }))
+    .filter(game => game.name.toLowerCase().includes(term))
+    .sort((a, b) => a.name.localeCompare(b.name) || a.appid - b.appid);
 
-  const handleTempGameSelection = (gameName: string) => {
+  const handleTempGameSelection = (appid: number) => {
     setTempSelectedGames(prevSelected =>
-      prevSelected.includes(gameName)
-        ? prevSelected.filter(name => name !== gameName)
-        : [...prevSelected, gameName]
+      prevSelected.includes(appid)
+        ? prevSelected.filter(id => id !== appid)
+        : [...prevSelected, appid]
     );
   };
 
@@ -42,11 +44,12 @@ export const GameSelectionModal: React.FC<GameSelectionModalProps> = ({
   };
 
   const handleSelectAllFiltered = () => {
-    setTempSelectedGames(prev => [...new Set([...prev, ...filteredGames])]);
+    setTempSelectedGames(prev => [...new Set([...prev, ...filteredGames.map(game => game.appid)])]);
   };
 
   const handleDeselectAllFiltered = () => {
-    setTempSelectedGames(prev => prev.filter(name => !filteredGames.includes(name)));
+    const visible = new Set(filteredGames.map(game => game.appid));
+    setTempSelectedGames(prev => prev.filter(appid => !visible.has(appid)));
   };
 
   return (
@@ -80,25 +83,25 @@ export const GameSelectionModal: React.FC<GameSelectionModalProps> = ({
           </div>
           <div className="selection-modal__actions">
             {!onlySelected && <button type="button" className="stats-control" onClick={handleSelectAllFiltered} id="select-all-filtered"
-              disabled={!filteredGames.some(name => !selected.has(name))}>
+              disabled={!filteredGames.some(game => !selected.has(game.appid))}>
               {t('selectAllVisible')}
             </button>}
             <button type="button" className="stats-control" onClick={handleDeselectAllFiltered} id="deselect-all-filtered"
-              disabled={!filteredGames.some(name => selected.has(name))}>
+              disabled={!filteredGames.some(game => selected.has(game.appid))}>
               {t('deselectAllVisible')}
             </button>
           </div>
         </div>
         <div className="selection-modal__options">
           {filteredGames.length === 0 && <p role="status">{t('statsNoMatchingGames')}</p>}
-          {filteredGames.map(gameName => (
-              <label key={gameName} className="selection-modal__option">
+          {filteredGames.map(({ appid, name }) => (
+              <label key={appid} className="selection-modal__option">
                 <input
                   type="checkbox"
-                  checked={selected.has(gameName)}
-                  onChange={() => handleTempGameSelection(gameName)}
+                  checked={selected.has(appid)}
+                  onChange={() => handleTempGameSelection(appid)}
                 />
-                <span>{gameName}{!available.has(gameName) && <small>{t('statsNoGameDataForPeriod')}</small>}</span>
+                <span>{name}{!available.has(appid) && <small>{t('statsNoGameDataForPeriod')}</small>}</span>
               </label>
           ))}
         </div>

@@ -14,10 +14,11 @@ interface AchievementRowProps {
 }
 
 export const AchievementRow: React.FC<AchievementRowProps> = ({ achievement, isLast, lastElementRef }) => {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const rarity = getAchievementRarity(achievement.percent);
   const imgClass = `${rarity} table-ach-img`;
   const date = getAchievementDate(achievement.unlocked, achievement.unlockedDate, i18n.language);
+  const unknownDateLabel = achievement.unlocked ? t('achievementDateUnknown') : undefined;
   const percent = achievement.percent.toLocaleString(i18n.language === 'russian' ? 'ru' : 'en', { maximumFractionDigits: 2 });
 
   const icon = achievement.unlocked ? achievement.icon : achievement.grayIcon;
@@ -31,7 +32,7 @@ export const AchievementRow: React.FC<AchievementRowProps> = ({ achievement, isL
     achievement.displayName,
     achievement.description,
     `${percent}%`,
-    date?.detail,
+    date?.detail ?? unknownDateLabel,
   ]
     .filter(Boolean)
     .join('\n');
@@ -67,7 +68,7 @@ export const AchievementRow: React.FC<AchievementRowProps> = ({ achievement, isL
             </td>
             <td>{achievement.description || '—'}</td>
             <td className="achievement-table__percent">{percent}%</td>
-            <td>{date ? <time dateTime={date.iso} title={date.detail}>{date.label}</time> : '—'}</td>
+            <td>{date ? <time dateTime={date.iso} title={date.detail}>{date.label}</time> : unknownDateLabel ?? '—'}</td>
         </tr>
   );
 };

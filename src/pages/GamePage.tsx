@@ -13,11 +13,19 @@ import '../styles/scss/PageShell.scss';
 import '../styles/scss/GamePage.scss';
 
 const GamePage: React.FC = () => {
+  const { appid = '' } = useParams<{ appid: string }>();
+  const { i18n: { language } } = useTranslation();
+  const steamId = localStorage.getItem('steamId');
+
+  return <GamePageContent key={`${steamId}:${appid}:${language}`} steamId={steamId} appid={appid} language={language} />;
+};
+
+const GamePageContent: React.FC<{ steamId: string | null; appid: string; language: string }> = ({ steamId, appid, language }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { state } = useLocation();
-  const { backWindow } = useParams<{ appid: string; backWindow: string }>();
-  const { game, loaded, fetchUpdatedGameData } = useGameData();
+  const { backWindow } = useParams<{ backWindow: string }>();
+  const { game, loaded, fetchUpdatedGameData, achievementRevision, isUpdating } = useGameData(steamId, appid, language);
   const [tableOrBox, setTableOrBox] = useState(true);
   const [searchParams, setSearchParams] = useSearchParams();
   const status = searchParams.get('status');
@@ -73,13 +81,14 @@ const GamePage: React.FC = () => {
         <Button className="game-page__back" startIcon={<ArrowBack />} onClick={handleBack}>
           {backWindow === 'main' ? t('Profile') : t('Games')}
         </Button>
-        {loaded && game.appid !== 0 ? (
+        {loaded && game && game.appid !== 0 ? (
           <>
             <GameHeader key={game.appid} game={game} />
             <GoalButton key={game.appid} appid={game.appid} />
             <ActionBar
               gameAppid={game.appid}
               onUpdate={fetchUpdatedGameData}
+              isUpdating={isUpdating}
               onToggleView={handleToggleView}
               unlockedFilter={unlockedFilter}
               onUnlockedFilterChange={handleUnlockedFilterChange}
@@ -99,6 +108,7 @@ const GamePage: React.FC = () => {
               achievementName={achievementName}
               unlocked={unlockedFilter}
               all={false}
+              revision={achievementRevision}
             />
           </>
         ) : (

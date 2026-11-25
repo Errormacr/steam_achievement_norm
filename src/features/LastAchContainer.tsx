@@ -4,6 +4,7 @@ import '../styles/scss/LastAchContainer.scss';
 import AchievementImage from '../components/AchievementImage';
 import { AchievmentsFromView, Pagination } from '../types';
 import { ApiService } from '../services/api.services';
+import { getAchievementDate } from '../utils/achievementDate';
 
 const LastAchContainer: React.FC<{ steamId: string }> = ({ steamId }) => {
   const { t, i18n } = useTranslation();
@@ -49,13 +50,17 @@ const LastAchContainer: React.FC<{ steamId: string }> = ({ steamId }) => {
             displayName={ach.displayName}
             description={ach.description}
             percent={ach.percent}
-            unlockedDate={ach.unlockedDate ? new Date(ach.unlockedDate) : null}
+            unlockedDate={ach.unlockedDate}
+            unlocked={ach.unlocked}
             gameName={ach.game?.gamename}
             keyboardDetails
           />
           <div className="profile-achievement__label">
             <span>{ach.displayName}</span>
             {ach.game?.gamename && <small>{ach.game.gamename}</small>}
+            {ach.unlocked && !getAchievementDate(ach.unlocked, ach.unlockedDate, language) && (
+              <small>{t('achievementDateUnknown')}</small>
+            )}
           </div>
           <span className="profile-achievement__rarity">
             {ach.percent.toLocaleString(locale, { maximumFractionDigits: 2 })}%

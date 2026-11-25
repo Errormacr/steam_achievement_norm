@@ -6,13 +6,18 @@ export const toTimelineDay = (date: string) => Math.floor(Date.parse(date) / DAY
 export const fromTimelineDay = (day: number) => new Date(day * DAY_MS).toISOString().slice(0, 10);
 
 export function getProgressTimeline (
-  games: readonly { firstDate: string; lastDate: string }[],
+  games: readonly { firstDate: string | null; lastDate: string | null }[],
   requestedStart?: number
 ) {
-  if (!games.length) return undefined;
+  let earliest = Infinity;
+  let latest = -Infinity;
+  for (const { firstDate, lastDate } of games) {
+    if (!firstDate || !lastDate) continue;
+    earliest = Math.min(earliest, toTimelineDay(firstDate) - 1);
+    latest = Math.max(latest, toTimelineDay(lastDate) + 1);
+  }
+  if (earliest === Infinity) return undefined;
 
-  const earliest = Math.min(...games.map(game => toTimelineDay(game.firstDate))) - 1;
-  const latest = Math.max(...games.map(game => toTimelineDay(game.lastDate))) + 1;
   const maxStart = Math.max(earliest, latest - WINDOW_DAYS + 1);
   const start = Math.max(earliest, Math.min(requestedStart ?? maxStart, maxStart));
   return { earliest, latest, maxStart, start };

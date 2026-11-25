@@ -8,7 +8,8 @@ interface SocketProviderProps {
   children: React.ReactNode;
 }
 
-const WS_URL = import.meta.env.VITE_WS_URL || 'http://localhost:8888';
+const localSession = window.localSteamApi;
+const WS_URL = localSession?.baseUrl ?? (import.meta.env.VITE_WS_URL || 'http://127.0.0.1:8888');
 
 export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
   const socketRef = useRef<Socket | null>(null);
@@ -19,6 +20,7 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
   useEffect(() => {
     if (!socketRef.current && !isInitialized) {
       const socket = io(WS_URL, {
+        auth: localSession ? { token: localSession.token } : undefined,
         reconnection: true,
         reconnectionAttempts: MAX_RECONNECT_ATTEMPTS,
         reconnectionDelay: 1000,

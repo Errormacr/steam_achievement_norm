@@ -37,10 +37,12 @@ export interface RareAchievementCount {
     [key : string] : number
 }
 export interface TimeAveragePercent {
-    [key : string] : number
+    percents: Record<string, number>;
+    undatedCount: number;
+    currentPercent: number;
 }
 export interface TimeAchievementCount {
-    date : string
+    date : string | null
     count : number
 }
 

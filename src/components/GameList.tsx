@@ -17,7 +17,7 @@ export function GameList ({ games, lastElementRef, onGameOpen }: Readonly<GameLi
           ref={index === games.length - 1 ? lastElementRef : undefined}
           className="games-container__item"
         >
-          <GameCard appid={game.appid} backWindow="Games" onOpen={onGameOpen} />
+          <GameCard appid={game.appid} backWindow="Games" onOpen={onGameOpen} summary={game} />
         </div>
       ))}
     </div>

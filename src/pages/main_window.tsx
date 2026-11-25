@@ -9,17 +9,19 @@ import { PinnedGoals } from '../features/PinnedGoals';
 import CircularProgressSVG from '../components/CircularProgressSVG';
 import GameCard from '../components/GameCard';
 import ChangeAccount from './changeAccount';
-import { ApiService } from '../services/api.services';
+import { clearActiveSteamAccount } from './changeAccount.helpers';
+import { ApiError, ApiService } from '../services/api.services';
 import { UserData } from '../types';
 import { logger } from '../utils/logger';
 import UserAvatar from '../components/UserAvatar';
+import { UndatedAchievementsLink } from '../components/UndatedAchievementsLink';
 import '../utils/translate';
 import '../styles/scss/MainWindow.scss';
 
 export default function App () {
   const { t, i18n } = useTranslation();
   const { state } = useLocation();
-  const steamId = localStorage.getItem('steamId');
+  const [steamId, setSteamId] = useState(() => localStorage.getItem('steamId'));
   const [profile, setProfile] = useState<UserData | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const profileScrollY: unknown = state?.profileScrollY;
@@ -34,13 +36,25 @@ export default function App () {
     if (!steamId) return;
 
     let active = true;
+    const resetMissingAccount = () => {
+      ApiService.invalidateAccount(steamId);
+      clearActiveSteamAccount(steamId);
+      setSteamId(null);
+    };
     ApiService.get<UserData>(`user/${steamId}/data`)
       .then((data) => {
-        if (active) setProfile(data);
+        if (!active) return;
+        if (data?.user) setProfile(data);
+        else resetMissingAccount();
       })
       .catch((error) => {
+        if (!active) return;
+        if (error instanceof ApiError && error.status === 404) {
+          resetMissingAccount();
+          return;
+        }
         logger.error('Error updating user data', error);
-        if (active) setLoadFailed(true);
+        setLoadFailed(true);
       });
 
     return () => {
@@ -73,7 +87,7 @@ export default function App () {
     );
   }
 
-  const { user, achCount, gameCount } = profile;
+  const { user, achCount, gameCount, undatedAchCount = 0 } = profile;
   const recentGames = user.gameDatas ?? [];
   const locale = i18n.language === 'russian' ? 'ru' : 'en';
   const change = user.lastAvgPercentChange;
@@ -131,6 +145,7 @@ export default function App () {
           <div className="profile-section-heading"><h2>{t('LastAchievements')}</h2></div>
           <div className="profile-feed">
             <LastAchContainer steamId={steamId} />
+            <UndatedAchievementsLink count={undatedAchCount} backWindow="main" className="profile-link" />
             <Link className="profile-link" to="/Achievements/0/100/undefined/main/undefined">
               {t('profileAllAchievements')} <FaArrowRight aria-hidden="true" />
             </Link>

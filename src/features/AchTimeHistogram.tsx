@@ -1,5 +1,6 @@
 import React from 'react';
 import Histogram from '../components/Histogram';
+import { UndatedAchievementsLink } from '../components/UndatedAchievementsLink';
 import { useNavigate } from 'react-router-dom';
 import { useTimeAchievementHistogramData } from '../hooks/useTimeAchievementHistogramData';
 import { useTranslation } from 'react-i18next';
@@ -10,7 +11,7 @@ interface AchTimeHistogramProps {
 
 const AchTimeHistogram: React.FC<AchTimeHistogramProps> = ({ gameAppid }) => {
   const navigate = useNavigate();
-  const data = useTimeAchievementHistogramData(gameAppid);
+  const { data, undatedCount } = useTimeAchievementHistogramData(gameAppid);
   const { t } = useTranslation();
 
   const handleClick = (el: { activeLabel: string }) => {
@@ -19,11 +20,12 @@ const AchTimeHistogram: React.FC<AchTimeHistogramProps> = ({ gameAppid }) => {
   };
 
   return (
-    <Histogram
-      onClick={handleClick}
-      data={data}
-      yLabel={t('count')}
-    />
+    <>
+      {data.length || !undatedCount
+        ? <Histogram onClick={handleClick} data={data} yLabel={t('count')} />
+        : <p className="chart-state">{t('statsNoKnownUnlockDates')}</p>}
+      <UndatedAchievementsLink count={undatedCount} gameAppid={gameAppid} />
+    </>
   );
 };
 

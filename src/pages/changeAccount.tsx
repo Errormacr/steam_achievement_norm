@@ -2,24 +2,30 @@ import React, { useEffect, useRef, useState } from 'react';
 import { I18nextProvider, useTranslation } from 'react-i18next';
 import i18n from 'i18next';
 import { Button } from '@mui/material';
+import { useNavigate } from 'react-router-dom';
 
 import AppDialog from '../components/AppDialog';
 import GameButton from '../components/GameButton';
 import { useDebounce } from '../hooks/useDebounce';
 import { ApiService } from '../services/api.services';
-import { User, UserData, ApiResponse } from '../types';
+import { User, ApiResponse } from '../types';
 import { logger } from '../utils/logger';
+import { clearPendingInitialImport, markInitialImportPending } from '../utils/initialAccountImport';
 import {
+  clearActiveSteamAccount,
   getSteamIdValidationErrorKey,
   isSteamIdLookupValue
 } from './changeAccount.helpers';
 import UserAvatar from '../components/UserAvatar';
+
+type AccountPreview = Pick<User, 'steamID' | 'nickname' | 'avatarMedium'>;
 
 export default function ChangeAccount ({ updatePage, triggerLabel }: Readonly<{
   updatePage: () => void;
   triggerLabel?: string;
 }>): React.JSX.Element {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
   const [addingAcc, setAddingAcc] = useState(false);
   const [steamId, setSteamId] = useState('');
@@ -28,6 +34,7 @@ export default function ChangeAccount ({ updatePage, triggerLabel }: Readonly<{
   const [accountsError, setAccountsError] = useState('');
   const [loadingAccounts, setLoadingAccounts] = useState(false);
   const [loadingLookup, setLoadingLookup] = useState(false);
+  const [savingAccount, setSavingAccount] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState<string | null>(null);
   const [accFound, setAccFound] = useState(false);
   const [newAccName, setNewAccName] = useState('');
@@ -81,10 +88,6 @@ export default function ChangeAccount ({ updatePage, triggerLabel }: Readonly<{
     };
   }, [isOpen]);
 
-  const update = (nextSteamId: string) => {
-    void ApiService.put<ApiResponse>(`user/${nextSteamId}/all-force?lang=${i18n.language}`);
-  };
-
   useEffect(() => {
     if (!addingAcc || !isSteamIdLookupValue(debouncedSteamId) || debouncedSteamId !== steamId) {
       setLoadingLookup(false);
@@ -98,7 +101,7 @@ export default function ChangeAccount ({ updatePage, triggerLabel }: Readonly<{
     const lookupAccount = async () => {
       setLoadingLookup(true);
       try {
-        const { user } = await ApiService.get<UserData>(`user/${debouncedSteamId}/data`);
+        const user = await ApiService.get<AccountPreview>(`user/${debouncedSteamId}/preview`);
 
         if (isCancelled || requestId !== lookupRequestIdRef.current) {
           return;
@@ -133,7 +136,14 @@ export default function ChangeAccount ({ updatePage, triggerLabel }: Readonly<{
     setAccountsError('');
     try {
       await ApiService.delete<ApiResponse>(`user/${userId}`);
+      clearPendingInitialImport(userId);
+      ApiService.invalidateAccount(userId);
       setAccounts((prev) => prev.filter((acc) => acc.steamID !== userId));
+      if (clearActiveSteamAccount(userId)) {
+        closeModal();
+        navigate('/', { replace: true });
+        updatePage();
+      }
     } catch (error) {
       setAccountsError('accountDeleteError');
       logger.error('Error deleting user', error);
@@ -162,11 +172,29 @@ export default function ChangeAccount ({ updatePage, triggerLabel }: Readonly<{
   const activeAccount = localStorage.getItem('steamId');
   const canAddAccount = accFound && !loadingLookup && debouncedSteamId === steamId;
 
-  const selectAccount = (id: string, newlyAdded = false) => {
+  const selectAccount = (id: string) => {
     localStorage.setItem('steamId', id);
-    if (newlyAdded) update(id);
     closeModal();
     updatePage();
+  };
+
+  const addAccount = async () => {
+    if (!canAddAccount || savingAccount) return;
+
+    setSavingAccount(true);
+    setSteamIdError('');
+    try {
+      const account = await ApiService.post<User>('user', { steamId });
+      if (!accounts.some(existing => existing.steamID === account.steamID)) {
+        markInitialImportPending(account.steamID);
+      }
+      selectAccount(account.steamID);
+    } catch (error) {
+      setSteamIdError(t('accountAddError'));
+      logger.error('Error adding user', error);
+    } finally {
+      setSavingAccount(false);
+    }
   };
 
   return (
@@ -175,14 +203,15 @@ export default function ChangeAccount ({ updatePage, triggerLabel }: Readonly<{
       <AppDialog
         open={isOpen}
         onClose={closeModal}
+        busy={savingAccount}
         title={t(addingAcc ? 'addAcc' : 'chAccHeading')}
         actions={addingAcc && (
           <>
-            <Button onClick={resetAddAccount}>{t('Back')}</Button>
+            <Button disabled={savingAccount} onClick={resetAddAccount}>{t('Back')}</Button>
             <Button
               variant="contained"
-              disabled={!canAddAccount}
-              onClick={() => selectAccount(steamId, true)}
+              disabled={!canAddAccount || savingAccount}
+              onClick={() => void addAccount()}
             >
               {t('addAcc')}
             </Button>
@@ -197,6 +226,7 @@ export default function ChangeAccount ({ updatePage, triggerLabel }: Readonly<{
                 autoFocus
                 type="text"
                 value={writingSteamId}
+                disabled={savingAccount}
                 onChange={handleSteamIdChange}
                 inputMode="numeric"
                 autoComplete="off"
@@ -204,7 +234,7 @@ export default function ChangeAccount ({ updatePage, triggerLabel }: Readonly<{
               />
             </label>
             {steamIdError && <p className="app-dialog__feedback" role="alert">{steamIdError}</p>}
-            {loadingLookup && <p className="app-dialog__feedback" role="status">{t('loading')}</p>}
+            {(loadingLookup || savingAccount) && <p className="app-dialog__feedback" role="status">{t('loading')}</p>}
             {canAddAccount && (
               <div className="app-dialog__preview">
                 <UserAvatar alt="" src={newAccAva} />
@@ -222,7 +252,7 @@ export default function ChangeAccount ({ updatePage, triggerLabel }: Readonly<{
                 .sort((a, b) => +a.steamID - +b.steamID)
                 .map((account) => (
                   <li key={account.steamID} className="app-dialog__account">
-                    <button type="button" className="app-dialog__account-select" onClick={() => selectAccount(account.steamID)}>
+                    <button type="button" className="app-dialog__account-select" disabled={deletingAccount !== null} onClick={() => selectAccount(account.steamID)}>
                       <UserAvatar alt="" src={account.avatarMedium} />
                       <span>
                         {account.nickname}
@@ -242,7 +272,7 @@ export default function ChangeAccount ({ updatePage, triggerLabel }: Readonly<{
                 ))}
               </ul>
             )}
-            <Button variant="contained" fullWidth onClick={() => setAddingAcc(true)}>
+            <Button variant="contained" fullWidth disabled={deletingAccount !== null} onClick={() => setAddingAcc(true)}>
               {t('addAcc')}
             </Button>
           </>

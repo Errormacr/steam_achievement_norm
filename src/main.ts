@@ -1,16 +1,17 @@
-import { app, BrowserWindow, shell } from 'electron';
+import { app, BrowserWindow, dialog, shell } from 'electron';
 import path from 'node:path';
-import { spawn, ChildProcess } from 'node:child_process';
-import net from 'node:net';
+import { execFile, spawn, ChildProcess } from 'node:child_process';
+import { open } from 'node:fs/promises';
+import { createInterface } from 'node:readline';
+import { promisify } from 'node:util';
+import { attachLocalApiSession, localApiSessionEnvironment } from './localApiSession';
 
 // Handle creating/removing shortcuts on Windows when installing/uninstalling.
-if (require('electron-squirrel-startup')) {
-  app.quit();
-}
+const shouldStart = !require('electron-squirrel-startup') && app.requestSingleInstanceLock();
 
 let nestAppProcess: ChildProcess | null = null;
-const API_PORT = 8888;
-const API_HOST = '127.0.0.1';
+let stopping = false;
+const run = promisify(execFile);
 const LOGGER_PREFIX = '[electron-main]';
 
 const logger = {
@@ -18,9 +19,6 @@ const logger = {
     if (!app.isPackaged) {
       console.info(`${LOGGER_PREFIX} ${message}`);
     }
-  },
-  warn: (message: string) => {
-    console.warn(`${LOGGER_PREFIX} ${message}`);
   },
   error: (message: string, error?: unknown) => {
     if (error) {
@@ -40,6 +38,7 @@ const createWindow = () => {
       preload: path.join(__dirname, 'preload.js')
     }
   });
+  attachLocalApiSession(mainWindow);
 
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:\/\//i.test(url)) {
@@ -56,88 +55,86 @@ const createWindow = () => {
   }
 };
 
-function waitForApiPort (
-  host: string,
-  port: number,
-  retries = 30,
-  intervalMs = 300
-): Promise<boolean> {
-  return new Promise((resolve) => {
-    let attempt = 0;
+async function startApi () {
+  const cwd = app.isPackaged
+    ? path.join(process.resourcesPath, 'server-runtime')
+    : path.join(app.getAppPath(), 'server');
+  const nodeName = process.platform === 'win32' ? 'node.exe' : 'node';
+  const node = app.isPackaged ? path.join(cwd, nodeName) : nodeName;
+  const env: NodeJS.ProcessEnv = {
+    ...process.env,
+    ...localApiSessionEnvironment(MAIN_WINDOW_VITE_DEV_SERVER_URL),
+  };
 
-    const tryConnect = () => {
-      const socket = new net.Socket();
+  if (app.isPackaged) {
+    const database = path.join(app.getPath('userData'), 'tracker.db');
+    // Prisma's SQLite migration engine expects an existing file on Windows.
+    const handle = await open(database, 'a');
+    await handle.close();
+    env.DATABASE_URL = `file:${database.replaceAll('\\', '/')}`;
+    env.NODE_ENV = 'production';
+    await run(node, [path.join(cwd, 'node_modules', 'prisma', 'build', 'index.js'), 'migrate', 'deploy'], {
+      cwd, env, windowsHide: true, timeout: 60_000,
+    });
+  }
 
-      socket.setTimeout(500);
-      socket.once('connect', () => {
-        socket.destroy();
-        resolve(true);
-      });
-      socket.once('timeout', () => socket.destroy());
-      socket.once('error', () => socket.destroy());
-      socket.once('close', () => {
-        attempt += 1;
-        if (attempt >= retries) {
-          resolve(false);
-          return;
-        }
-        setTimeout(tryConnect, intervalMs);
-      });
-
-      socket.connect(port, host);
-    };
-
-    tryConnect();
+  const child = spawn(node, [path.join(cwd, 'dist', 'src', 'main.js')], {
+    cwd, env, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
   });
+  nestAppProcess = child;
+  child.stderr.on('data', data => logger.error(`NestJS: ${String(data)}`));
+  child.on('error', error => logger.error('Local API process error', error));
+  child.once('close', () => { if (nestAppProcess === child) nestAppProcess = null; });
+
+  let readyTimer: ReturnType<typeof setTimeout>;
+  try {
+    await new Promise<void>((resolve, reject) => {
+      readyTimer = setTimeout(() => reject(new Error('Local API did not start in time')), 15_000);
+      child.once('error', reject);
+      child.once('exit', code => reject(new Error(`Local API exited before startup (code ${code})`)));
+      createInterface({ input: child.stdout }).on('line', line => {
+        logger.info(`NestJS: ${line}`);
+        if (line.includes('Application is running on:')) resolve();
+      });
+    });
+  } finally {
+    clearTimeout(readyTimer);
+  }
 }
 
-// This method will be called when Electron has finished initialization
-// and is ready to create browser windows.
-app.on('ready', async () => {
-  const nestAppDirectory = path.join(__dirname, '../../server');
-  nestAppProcess = spawn('node', ['--experimental-require-module', 'dist/src/main'], { cwd: nestAppDirectory });
-
-  // Capture NestJS app output for logging
-  nestAppProcess.stdout.on('data', (data) => {
-    logger.info(`NestJS Output: ${data}`);
-  });
-
-  nestAppProcess.stderr.on('data', (data) => {
-    logger.error(`NestJS Error: ${data}`);
-  });
-
-  nestAppProcess.on('close', (code) => {
-    logger.info(`NestJS process exited with code ${code}`);
-  });
-
-  nestAppProcess.on('error', (err) => {
-    logger.error('Failed to start NestJS process', err);
-  });
-
-  const isApiReady = await waitForApiPort(API_HOST, API_PORT);
-  if (!isApiReady) {
-    logger.warn(`NestJS API did not become ready on ${API_HOST}:${API_PORT} in time`);
-  }
-  createWindow();
-});
-
-// Quit when all windows are closed, except on macOS.
-app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') {
-    if (nestAppProcess) {
-      nestAppProcess.kill(); // Terminate the NestJS process
-    }
-    app.quit();
-  }
-});
-
-app.on('activate', () => {
-  // On OS X it's common to re-create a window in the app when the
-  // dock icon is clicked and there are no other windows open.
-  if (BrowserWindow.getAllWindows().length === 0) {
+if (!shouldStart) {
+  app.quit();
+} else {
+  app.whenReady().then(async () => {
+    await startApi();
     createWindow();
-  }
-});
+  }).catch(error => {
+    logger.error('Could not start the local API', error);
+    dialog.showErrorBox('Could not start the local API', error instanceof Error ? error.message : String(error));
+    app.quit();
+  });
 
-// In this file you can include the rest of your app's specific main process
-// code. You can also put them in separate files and import them here.
+  app.on('second-instance', () => BrowserWindow.getAllWindows()[0]?.focus());
+  app.on('window-all-closed', () => {
+    if (process.platform !== 'darwin') app.quit();
+  });
+  app.on('activate', () => {
+    if (nestAppProcess && BrowserWindow.getAllWindows().length === 0) createWindow();
+  });
+
+  app.on('before-quit', event => {
+    const child = nestAppProcess;
+    if (!child) return;
+    event.preventDefault();
+    if (stopping) return;
+    stopping = true;
+
+    const killFallback = setTimeout(() => child.kill(), 4000);
+    child.once('close', () => {
+      clearTimeout(killFallback);
+      app.quit();
+    });
+    if (child.connected) child.send('shutdown', error => { if (error) child.kill(); });
+    else child.kill();
+  });
+}

@@ -1,5 +1,10 @@
 import { AchievmentsFromView } from '.';
 
+export interface ProgressChartGame {
+    appid: number;
+    name: string;
+}
+
 export interface UpdatedGame {
     updatet: Updated[];
     success?: boolean;
@@ -17,7 +22,9 @@ export interface UpdateStatusEvent {
     total: number;
     failed: number;
     errors: UpdateErrorEvent[];
+    percent?: number;
 }
+export type InitialImportPhase = 'waiting' | 'running' | 'failed' | 'completed';
 export interface Percent {
     oldPercent: number;
     newPercent: number;
@@ -46,8 +53,12 @@ export interface GameDataRow extends Omit<GameData, 'gainedAch'>{
     lastLaunchTime: Date;
     percent: number;
     playtime: number;
-    game?: Game;
+    game?: Pick<Game, 'gamename' | 'capsuleUrl' | 'headerUrl' | 'libraryCapsule2xUrl'>;
+    achievementPreview?: GameAchievementPreview[];
 }
+
+export type GameAchievementPreview = Pick<AchievmentsFromView,
+    'name' | 'displayName' | 'description' | 'icon' | 'grayIcon' | 'percent' | 'unlocked' | 'unlockedDate'>;
 
 export interface Game {
     appid: number;

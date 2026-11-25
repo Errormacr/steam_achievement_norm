@@ -149,7 +149,7 @@ const AchPage: React.FC = () => {
           <div>
             <Typography component="h1" variant="h4" className="page-shell__title">{t('Ach')}</Typography>
             <p className="page-shell__subtitle">
-              {t(resolvedGameAppid ? 'AchievementGameSubtitle' : 'AchievementLibrarySubtitle')}
+              {t(date === 'undated' ? 'achievementUndatedSubtitle' : resolvedGameAppid ? 'AchievementGameSubtitle' : 'AchievementLibrarySubtitle')}
             </p>
           </div>
           <Box className="page-shell__actions">

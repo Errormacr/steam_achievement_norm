@@ -5,6 +5,7 @@ import { GoalButton } from '../components/GoalButton';
 import GameCard from '../components/GameCard';
 import AchievementImage from '../components/AchievementImage';
 import { ApiService } from '../services/api.services';
+import { getAchievementDate } from '../utils/achievementDate';
 
 interface Goal {
   appid: number;
@@ -12,6 +13,7 @@ interface Goal {
   gameName: string;
   displayName: string;
   icon: string | null;
+  unlockedDate?: string | null;
   percent: number;
   note: string;
   guideUrl: string;
@@ -66,12 +68,15 @@ export function PinnedGoals ({ steamId }: Readonly<{ steamId: string }>) {
         <Link className="profile-link profile-goals__achievement-link" to={`${gamePath}?${new URLSearchParams({ achievement: goal.achievementName })}`}>
           <div aria-hidden="true">
             <AchievementImage icon={goal.icon ?? null} displayName={goal.displayName} description=""
-              percent={goal.percent ?? 0} unlockedDate={null} gray={goal.status !== 'completed'} />
+              percent={goal.percent ?? 0} unlockedDate={goal.unlockedDate ?? null}
+              unlocked={goal.status === 'completed'} gray={goal.status !== 'completed'} />
           </div>
           <span>{goal.displayName}</span>
         </Link>
       ) : <strong>{t('goalGameCompletion')}</strong>}
       <small>{t(goalStatusLabels[goal.status])}</small>
+      {goal.achievementName && goal.status === 'completed' &&
+        !getAchievementDate(true, goal.unlockedDate ?? null, i18n.language) && <small>{t('achievementDateUnknown')}</small>}
       {goal.note && <p className="profile-goals__note">{goal.note}</p>}
       <div>
         {/^https?:\/\//i.test(goal.guideUrl) && (

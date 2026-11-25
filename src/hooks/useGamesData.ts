@@ -23,12 +23,13 @@ interface UseGamesDataOptions {
 export function useGamesData (filters: GamesDataFilters, options?: UseGamesDataOptions) {
   const { orderBy, desc, gameName, playtime, selectedCompletionFilterValue, completionBucket } = filters;
   const steamId = localStorage.getItem('steamId');
+  const language = i18n.language;
 
   const fetchGamesPage = useCallback(async (pageToLoad: number) => {
     const queryParams = new URLSearchParams({
       orderBy: orderBy || 'lastLaunchTime',
       desc: desc ? '1' : '0',
-      language: i18n.language,
+      language,
       page: pageToLoad.toString(),
       pageSize: PAGE_SIZE.toString()
     });
@@ -56,7 +57,7 @@ export function useGamesData (filters: GamesDataFilters, options?: UseGamesDataO
     return await ApiService.get<Pagination<GameDataRow>>(
       `user/${steamId}/games?${queryParams.toString()}`
     );
-  }, [orderBy, desc, gameName, playtime, selectedCompletionFilterValue, completionBucket, steamId]);
+  }, [orderBy, desc, gameName, playtime, selectedCompletionFilterValue, completionBucket, steamId, language]);
 
   const [request, setRequest] = useState(() => ({
     query: fetchGamesPage,

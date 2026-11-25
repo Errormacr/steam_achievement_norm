@@ -8,6 +8,7 @@ import '../styles/scss/ActionBar.scss';
 interface ActionBarProps {
   gameAppid: number;
   onUpdate: () => void;
+  isUpdating: boolean;
   onToggleView: () => void;
   unlockedFilter: -1 | 0 | 1;
   onUnlockedFilterChange: (_: React.MouseEvent<HTMLElement>, value: string | null) => void;
@@ -16,6 +17,7 @@ interface ActionBarProps {
 const ActionBar: React.FC<ActionBarProps> = ({
   gameAppid,
   onUpdate,
+  isUpdating,
   onToggleView,
   unlockedFilter,
   onUnlockedFilterChange
@@ -31,6 +33,7 @@ const ActionBar: React.FC<ActionBarProps> = ({
           variant="contained"
           startIcon={<Update />}
           onClick={onUpdate}
+          disabled={isUpdating}
         >
           {t('Update')}
         </Button>

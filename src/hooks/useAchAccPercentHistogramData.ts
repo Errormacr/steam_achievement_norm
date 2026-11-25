@@ -6,6 +6,8 @@ import { logger } from '../utils/logger';
 
 export function useAchAccPercentHistogramData() {
   const [data, setData] = useState<HistogramValue[]>([]);
+  const [undatedCount, setUndatedCount] = useState(0);
+  const [currentPercent, setCurrentPercent] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
 
@@ -21,7 +23,9 @@ export function useAchAccPercentHistogramData() {
 
     ApiService.get<TimeAveragePercent>(`user/${steamId}/avg-percent-by-time/`)
       .then((response) => {
-        setData(Object.entries(response).map(([key, item]) => ({ count: +item.toFixed(2), name: key })));
+        setData(Object.entries(response.percents).map(([key, item]) => ({ count: +item.toFixed(2), name: key })));
+        setUndatedCount(response.undatedCount);
+        setCurrentPercent(response.currentPercent);
       })
       .catch((err) => {
         logger.error('Failed to fetch average percent by time', err);
@@ -33,5 +37,5 @@ export function useAchAccPercentHistogramData() {
       });
   }, []);
 
-  return { data, isLoading, error };
+  return { data, undatedCount, currentPercent, isLoading, error };
 }

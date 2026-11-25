@@ -19,6 +19,7 @@ interface AchievementsDisplayProps {
     unlocked?: -1 | 0 | 1;
     all: boolean;
     summary?: string;
+    revision?: number;
 }
 
 const AchievementsDisplay: React.FC<AchievementsDisplayProps> = ({
@@ -30,12 +31,13 @@ const AchievementsDisplay: React.FC<AchievementsDisplayProps> = ({
   achievementName,
   unlocked,
   all,
-  summary
+  summary,
+  revision
 }) => {
   const { t } = useTranslation();
   const { filters, setFilters } = useAchievementFilters();
   const { ach, isLoading, hasMore, failed, newAchievements, setPage } = useAchievements(
-    filters, { minPercent, maxPercent, date, appid, achievementName, unlocked, all }, tableOrBox ? 50 : 100
+    filters, { minPercent, maxPercent, date, appid, achievementName, unlocked, all }, tableOrBox ? 50 : 100, revision
   );
   const lastElementRef = useInfiniteScroll(() => setPage(page => page + 1), hasMore, isLoading);
 

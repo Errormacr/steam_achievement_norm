@@ -5,6 +5,7 @@ import { Pagination, AchievmentsFromView } from '../types';
 import { AchievementFiltersState } from './useAchievementFilters';
 import { useDebounce } from './useDebounce';
 import { logger } from '../utils/logger';
+import { achievementDateFilter } from '../utils/achievementDateFilter';
 
 interface BuildParams {
   filters: AchievementFiltersState;
@@ -36,7 +37,7 @@ const applyAppIdParam: Applier = (q, p) => {
 };
 
 const applyDateParam: Applier = (q, p) => {
-  if (p.date) q.unlockedDate = p.date;
+  Object.assign(q, achievementDateFilter(p.date));
 };
 
 const applySearchQueries: Applier = (q, p) => {
@@ -139,7 +140,8 @@ export const useAchievements = (
     maxPercent?: number;
     date?: string;
   },
-  pageSize = 100
+  pageSize = 100,
+  revision = 0
 ) => {
   const [state, dispatch] = useReducer(achievementsReducer, initialState);
   const { i18n } = useTranslation();
@@ -152,7 +154,7 @@ export const useAchievements = (
     language: i18n.language,
     ...props
   }).toString();
-  const requestKey = `${steamId}:${firstPage}`;
+  const requestKey = `${steamId}:${revision}:${firstPage}`;
   const isCurrentRequest = state.requestKey === requestKey;
   const page = isCurrentRequest ? state.page : 1;
 

@@ -6,17 +6,21 @@ import { logger } from '../utils/logger';
 
 export const useTimeAchievementHistogramData = (gameAppid?: number) => {
   const [data, setData] = useState<HistogramValue[]>([]);
+  const [undatedCount, setUndatedCount] = useState(0);
 
   useEffect(() => {
     let isMounted = true;
     const steamId = localStorage.getItem('steamId');
+    setData([]);
+    setUndatedCount(0);
     if (!steamId) return;
 
     const gameUrl = gameAppid ? `?appid=${gameAppid}` : '';
     ApiService.get<TimeAchievementCount[]>(`user/${steamId}/achievements-count-by-time${gameUrl}`)
       .then((data) => {
         if (isMounted) {
-          setData(data.map((item) => ({ count: item.count, name: item.date })));
+          setData(data.flatMap(item => item.date === null ? [] : [{ count: item.count, name: item.date }]));
+          setUndatedCount(data.find(item => item.date === null)?.count ?? 0);
         }
       })
       .catch(error => {
@@ -29,5 +33,5 @@ export const useTimeAchievementHistogramData = (gameAppid?: number) => {
     };
   }, [gameAppid]);
 
-  return data;
+  return { data, undatedCount };
 };

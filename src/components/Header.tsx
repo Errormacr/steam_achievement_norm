@@ -8,7 +8,7 @@ import ChangeKey from '../features/ChangeKey';
 import UpdateUserData from '../features/UpdateUserData';
 import '../styles/scss/Header.scss';
 
-const Header: React.FC = () => {
+const Header: React.FC<{ onDataUpdated: () => void }> = ({ onDataUpdated }) => {
   const { pathname } = useLocation();
   const { t } = useTranslation();
   const game = matchPath('/GamePage/:appid/:backWindow', pathname);
@@ -49,7 +49,7 @@ const Header: React.FC = () => {
         <div className="header-actions">
           <ChangeAccount triggerLabel={t('Accounts')} updatePage={handleRerender} />
           <ChangeKey triggerLabel={t('headerApiKey')} />
-          <UpdateUserData triggerLabel={t('Update')} rerender={handleRerender} />
+          <UpdateUserData triggerLabel={t('Update')} rerender={onDataUpdated} />
           <Settings />
         </div>
       </div>

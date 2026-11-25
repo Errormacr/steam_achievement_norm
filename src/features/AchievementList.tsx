@@ -30,7 +30,8 @@ export const AchievementList: React.FC<AchievementListProps> = ({ achievements, 
                 displayName={achievement.displayName}
                 description={achievement.description}
                 percent={achievement.percent}
-                unlockedDate={date ? new Date(date.iso) : null}
+                unlockedDate={achievement.unlockedDate}
+                unlocked={achievement.unlocked}
                 gameName={achievement.game?.gamename}
                 gray={!achievement.unlocked}
                 keyboardDetails
@@ -46,7 +47,7 @@ export const AchievementList: React.FC<AchievementListProps> = ({ achievements, 
             <p className="achievement-item__description">{achievement.description || '—'}</p>
             <dl className="achievement-item__date">
               <dt>{t('DataGain')}</dt>
-              <dd>{date ? <time dateTime={date.iso} title={date.detail}>{date.label}</time> : '—'}</dd>
+              <dd>{date ? <time dateTime={date.iso} title={date.detail}>{date.label}</time> : achievement.unlocked ? t('achievementDateUnknown') : '—'}</dd>
             </dl>
             <div><GoalButton appid={achievement.appid} achievementName={achievement.name} /></div>
           </article>

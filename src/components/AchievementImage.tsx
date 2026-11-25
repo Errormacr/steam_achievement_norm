@@ -2,6 +2,7 @@ import React from 'react';
 import AchievementFallbackIcon from './AchievementFallbackIcon';
 import { useImageFallback } from '../hooks/useImageFallback';
 import { getAchievementRarity } from '../utils/achievementRarity';
+import { getAchievementDate } from '../utils/achievementDate';
 import Tooltip from '@mui/material/Tooltip';
 import { useTranslation } from 'react-i18next';
 
@@ -10,22 +11,19 @@ interface AchievementImageProps {
   displayName: string;
   description: string;
   percent: number;
-  unlockedDate: Date | null;
+  unlockedDate: Date | string | null;
+  unlocked?: boolean;
   gameName?: string;
   gray?: boolean;
   keyboardDetails?: boolean;
 }
-const formatDate = (date: Date | null): string => {
-  if (!date) return '';
-  return date.toLocaleString();
-};
-
 const AchievementImage: React.FC<AchievementImageProps> = ({
   icon,
   displayName,
   description,
   percent,
   unlockedDate,
+  unlocked = Boolean(unlockedDate),
   gameName,
   gray = false,
   keyboardDetails = false
@@ -33,13 +31,14 @@ const AchievementImage: React.FC<AchievementImageProps> = ({
   const { t, i18n } = useTranslation();
   const locale = i18n.language === 'russian' ? 'ru' : 'en';
   const rarity = `${percent.toLocaleString(locale, { maximumFractionDigits: 2 })}%`;
-  const localizedDate = unlockedDate?.toLocaleString(locale);
+  const date = getAchievementDate(unlocked, unlockedDate, i18n.language);
+  const dateDetail = date && keyboardDetails ? t('profileAchievementDate', { date: date.detail }) : date?.detail;
   const title = [
     gameName,
     displayName,
     description,
     keyboardDetails ? t('profileAchievementRarity', { rarity }) : `${percent.toFixed(2)}%`,
-    keyboardDetails && localizedDate ? t('profileAchievementDate', { date: localizedDate }) : formatDate(unlockedDate)
+    dateDetail ?? (unlocked ? t('achievementDateUnknown') : undefined)
   ]
     .filter(Boolean)
     .join('\n');

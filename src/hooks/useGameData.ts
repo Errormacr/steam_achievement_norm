@@ -1,8 +1,6 @@
-import { useState, useEffect, useCallback } from 'react';
-import { useParams } from 'react-router-dom';
+import { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
-import i18n from 'i18next';
 import { GameDataRow, GameDataWithAch } from '../types';
 import { ApiService } from '../services/api.services';
 import { logger } from '../utils/logger';
@@ -18,88 +16,84 @@ interface Game {
   headerUrl?: string | null;
 }
 
-export function useGameData () {
+async function readGame(steamId: string, appid: string, language: string, signal: AbortSignal): Promise<Game> {
+  const gameData = await ApiService.get<GameDataWithAch>(
+    `user/${steamId}/game/${appid}/data?language=${language}&achievements=false`, signal
+  );
+  const userData = gameData.userData?.[0];
+  return {
+    appid: Number(appid),
+    last_launch_time: userData?.lastLaunchTime ?? '',
+    playtime: userData?.playtime ?? 0,
+    gameName: gameData.gamename,
+    all: gameData.achievementCount ?? 0,
+    gained: userData?.gainedAch ?? 0,
+    percent: userData?.percent ?? 0,
+    headerUrl: gameData.headerUrl
+  };
+}
+
+export function useGameData (steamId: string | null, appid: string, language: string) {
   const { t } = useTranslation();
-  const { appid: appidParam } = useParams<{ appid: string }>();
-  const [game, setGame] = useState<Game>({
-    appid: 0,
-    last_launch_time: '',
-    playtime: 0,
-    gameName: '',
-    all: 0,
-    gained: 0,
-    percent: 0
-  });
+  const [game, setGame] = useState<Game | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const [achievementRevision, setAchievementRevision] = useState(0);
+  const [isUpdating, setIsUpdating] = useState(false);
+  const updatingRef = useRef(false);
+  const pageRequest = useRef<AbortController>();
 
-  const renderComponent = useCallback(async () => {
-    const dataSteamId = localStorage.getItem('steamId');
-    if (!dataSteamId) return;
-
-    const gameData = await ApiService.get<GameDataWithAch>(
-      `user/${dataSteamId}/game/${appidParam}/data?language=${i18n.language}&achievements=false`
-    );
-
-    // The game may exist in the library without a userData row yet.
-    const userData = gameData?.userData?.[0];
-    const newGameData = {
-      appid: +appidParam,
-      last_launch_time: userData?.lastLaunchTime ?? '',
-      playtime: userData?.playtime ?? 0,
-      gameName: gameData.gamename,
-      all: gameData.achievementCount ?? 0,
-      gained: userData?.gainedAch ?? 0,
-      percent: userData?.percent ?? 0,
-      headerUrl: gameData.headerUrl
-    };
-    setGame(newGameData);
-  }, [appidParam]);
+  useLayoutEffect(() => {
+    const controller = new AbortController();
+    pageRequest.current = controller;
+    return () => controller.abort();
+  }, [steamId, appid, language]);
 
   const fetchUpdatedGameData = useCallback(async () => {
+    const signal = pageRequest.current?.signal;
+    if (!steamId || !game || !signal || signal.aborted || updatingRef.current) return;
+    updatingRef.current = true;
+    setIsUpdating(true);
     try {
-      const steamId = localStorage.getItem('steamId');
-      const response = await ApiService.get<GameDataRow | null>(
-        `steam-api/all-user-ach-data/${steamId}/game/${appidParam}?lang=${i18n.language}`
+      const response = await ApiService.put<GameDataRow | null>(
+        `steam-api/all-user-ach-data/${steamId}/game/${appid}?lang=${language}`
       );
+      ApiService.invalidateAccount(steamId);
+      if (signal.aborted) return;
 
+      setAchievementRevision(revision => revision + 1);
       if (response && response.unlockedCount !== undefined) {
-        const gained = response.unlockedCount;
-        toast.success(`${t('GameUpdateSuccess')}\n${t('Gained')} ${gained - game.gained}`);
+        toast.success(`${t('GameUpdateSuccess')}\n${t('Gained')} ${response.unlockedCount - game.gained}`);
       } else {
         toast.warn(t('noGames'));
       }
 
-      await renderComponent();
+      const refreshed = await readGame(steamId, appid, language, signal);
+      if (!signal.aborted) setGame(refreshed);
     } catch (error) {
-      logger.error('Error updating game data', error);
-      toast.error(t('connectionError'));
+      if (!signal.aborted) {
+        logger.error('Error updating game data', error);
+        toast.error(t('connectionError'));
+      }
+    } finally {
+      updatingRef.current = false;
+      if (!signal.aborted) setIsUpdating(false);
     }
-  }, [appidParam, game.gained, renderComponent, t]);
+  }, [appid, game, language, steamId, t]);
 
   useEffect(() => {
-    let isMounted = true;
+    const signal = pageRequest.current?.signal;
+    if (!steamId || !appid || !signal) {
+      setLoaded(true);
+      return;
+    }
 
-    const loadGame = async () => {
-      setLoaded(false);
+    void readGame(steamId, appid, language, signal)
+      .then(data => { if (!signal.aborted) setGame(data); })
+      .catch(error => {
+        if (!signal.aborted) globalThis.alert(error instanceof Error ? error.message : String(error));
+      })
+      .finally(() => { if (!signal.aborted) setLoaded(true); });
+  }, [steamId, appid, language]);
 
-      try {
-        await renderComponent();
-      } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        globalThis.alert(message);
-      } finally {
-        if (isMounted) {
-          setLoaded(true);
-        }
-      }
-    };
-
-    loadGame();
-
-    return () => {
-      isMounted = false;
-    };
-  }, [renderComponent]);
-
-  return { game, loaded, fetchUpdatedGameData };
+  return { game, loaded, fetchUpdatedGameData, achievementRevision, isUpdating };
 }

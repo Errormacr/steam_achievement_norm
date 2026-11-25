@@ -7,7 +7,8 @@ import {
   parseSuccessResponse
 } from './api-response';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8888/api';
+const localSession = window.localSteamApi;
+const API_URL = localSession ? `${localSession.baseUrl}/api` : import.meta.env.VITE_API_URL || 'http://127.0.0.1:8888/api';
 
 interface CacheEntry {
   data: unknown;
@@ -15,19 +16,21 @@ interface CacheEntry {
 }
 
 const responseCache = new Map<string, CacheEntry>();
+const MAX_CACHE_ENTRIES = 128;
 
 type HttpMethod = 'DELETE' | 'GET' | 'POST' | 'PUT';
 
 interface RequestOptions {
   data?: unknown;
   method: HttpMethod;
+  signal?: AbortSignal;
 }
 
 /**
  * Raised for non-2xx responses. Distinguished from network failures so an HTTP
  * 4xx/5xx is never silently replaced with stale cached data.
  */
-class ApiError extends Error {
+export class ApiError extends Error {
   constructor(
     message: string,
     readonly status: number,
@@ -60,36 +63,43 @@ function invalidateCache(endpoint: string) {
   // e.g. user/123/game/456/add-not-shown -> user/123/game/456
   const resourcePrefix = segments.slice(0, Math.max(segments.length - 1, 1)).join('/');
 
-  for (const key of responseCache.keys()) {
-    const [method, cachedEndpoint] = key.split(':');
-    if (method !== 'GET') continue;
+  invalidateCachedPaths(path => path === resourcePrefix || path.startsWith(`${resourcePrefix}/`));
+}
 
-    const cachedPath = cachedEndpoint.split('?')[0];
-    if (cachedPath === resourcePrefix || cachedPath.startsWith(`${resourcePrefix}/`)) {
-      responseCache.delete(key);
-    }
+function invalidateCachedPaths(matches: (path: string) => boolean) {
+  for (const key of responseCache.keys()) {
+    if (matches(key.slice('GET:'.length).split('?')[0])) responseCache.delete(key);
   }
 }
 
-function isCacheable(method: HttpMethod): boolean {
-  return method === 'GET';
+function storeCache(key: string, data: unknown) {
+  responseCache.delete(key);
+  responseCache.set(key, { data, timestamp: Date.now() });
+  if (responseCache.size > MAX_CACHE_ENTRIES) {
+    const oldest = responseCache.keys().next().value;
+    if (oldest !== undefined) responseCache.delete(oldest);
+  }
 }
 
 async function request<T> (endpoint: string, options: RequestOptions): Promise<T> {
-  const { data, method } = options;
+  const { data, method, signal } = options;
   const cacheKey = `${method}:${endpoint}`;
 
   try {
     const response = await fetch(`${API_URL}/${endpoint}`, {
       method,
+      signal,
       headers: {
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
+        ...(localSession && { Authorization: `Bearer ${localSession.token}` })
       },
+      redirect: localSession ? 'error' : 'follow',
       body: data === undefined ? undefined : JSON.stringify(data)
     });
 
     if (!response.ok) {
       const body = await parseResponseBody(response);
+      signal?.throwIfAborted();
       const message = extractErrorMessage(body, response);
       logger.error(`API request failed: ${response.status} ${response.statusText}`, body);
       // Surface the server error once and let it propagate untouched; falling
@@ -99,21 +109,22 @@ async function request<T> (endpoint: string, options: RequestOptions): Promise<T
     }
 
     const result = await parseSuccessResponse<T>(response);
+    signal?.throwIfAborted();
 
-    if (isCacheable(method)) {
-      responseCache.set(cacheKey, { data: result, timestamp: Date.now() });
+    if (method === 'GET') {
+      storeCache(cacheKey, result);
     } else {
       invalidateCache(endpoint);
     }
 
     return result;
   } catch (error) {
-    if (error instanceof ApiError) {
+    if (signal?.aborted || error instanceof ApiError) {
       throw error;
     }
 
     // Genuine transport failure (server down, DNS, abort).
-    const cached = isCacheable(method) ? readCache<T>(cacheKey) : undefined;
+    const cached = method === 'GET' ? readCache<T>(cacheKey) : undefined;
     if (cached !== undefined) {
       logger.warn(`API ${method} ${endpoint} failed, returning cached data`);
       toast.info('Показаны кэшированные данные (ошибка сети)');
@@ -127,8 +138,15 @@ async function request<T> (endpoint: string, options: RequestOptions): Promise<T
 }
 
 export class ApiService {
-  static async get<T> (endpoint: string): Promise<T> {
-    return await request<T>(endpoint, { method: 'GET' });
+  static invalidateAccount (steamId: string) {
+    invalidateCachedPaths(path => {
+      const [resource, ...segments] = path.split('/');
+      return (resource === 'user' || resource === 'steam-api') && segments.includes(steamId);
+    });
+  }
+
+  static async get<T> (endpoint: string, signal?: AbortSignal): Promise<T> {
+    return await request<T>(endpoint, { method: 'GET', signal });
   }
 
   static async post<T> (endpoint: string, data: unknown): Promise<T> {

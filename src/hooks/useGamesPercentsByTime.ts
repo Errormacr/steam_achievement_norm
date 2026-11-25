@@ -1,28 +1,27 @@
 import { useEffect, useState } from 'react';
 import { LineSeries } from '@nivo/line';
 import { ApiService } from '../services/api.services';
+import type { ProgressChartGame } from '../types';
 import { logger } from '../utils/logger';
 
-interface GameProgressHistory {
-  appid: number;
-  name: string;
-  firstDate: string;
-  lastDate: string;
+interface GameProgressHistory extends ProgressChartGame {
+  firstDate: string | null;
+  lastDate: string | null;
+  undatedCount: number;
+  currentPercent: number;
 }
 
 interface GamesPercentsData {
   percents: Record<string, Record<number, number>>;
   names: Record<number, string>;
-  firstUnlockDates?: Record<number, string>;
 }
 
-type GameProgressSeries = LineSeries & { id: string; firstUnlockDate?: string };
+type GameProgressSeries = LineSeries & { id: number; name: string };
 const EMPTY_SERIES: GameProgressSeries[] = [];
 
 const displayName = (appid: number, name?: string) => name?.trim() || `AppID: ${appid}`;
 
-export function useGameProgressHistory () {
-  const steamId = localStorage.getItem('steamId');
+export function useGameProgressHistory (steamId: string | null) {
   const [result, setResult] = useState<{ steamId: string; history: GameProgressHistory[] | null }>();
 
   useEffect(() => {
@@ -43,7 +42,7 @@ export function useGameProgressHistory () {
   return { history, isLoading: Boolean(steamId && history === undefined), failed: history === null };
 }
 
-function processGamesData ({ percents, names, firstUnlockDates }: GamesPercentsData): GameProgressSeries[] {
+function processGamesData ({ percents, names }: GamesPercentsData): GameProgressSeries[] {
   const dates = Object.keys(percents);
   const gameIds = new Set<number>();
   for (const daily of Object.values(percents)) {
@@ -53,8 +52,8 @@ function processGamesData ({ percents, names, firstUnlockDates }: GamesPercentsD
   return Array.from(gameIds, appid => {
     let lastKnownPercent: number | null = null;
     return {
-      id: displayName(appid, names[appid]),
-      firstUnlockDate: firstUnlockDates?.[appid],
+      id: appid,
+      name: displayName(appid, names[appid]),
       data: dates.map(date => {
         lastKnownPercent = percents[date][appid] ?? lastKnownPercent;
         return { x: date, y: lastKnownPercent };
@@ -63,8 +62,7 @@ function processGamesData ({ percents, names, firstUnlockDates }: GamesPercentsD
   });
 }
 
-export function useGamesPercentsByTime (startDate: string, endDate: string) {
-  const steamId = localStorage.getItem('steamId');
+export function useGamesPercentsByTime (steamId: string | null, startDate: string, endDate: string) {
   const path = steamId && startDate && endDate && startDate <= endDate
     ? `user/${steamId}/games-percents-by-time?startDate=${startDate}&endDate=${endDate}`
     : undefined;
