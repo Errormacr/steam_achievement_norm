@@ -69,6 +69,7 @@ const AchievementsDisplay: React.FC<AchievementsDisplayProps> = ({
       ) : (
         <AchievementList
           achievements={ach}
+          showGame={all}
           newAchievements={newAchievements}
           lastAchievementRef={lastElementRef}
         />

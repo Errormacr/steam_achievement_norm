@@ -10,3 +10,6 @@
 
   &:hover { border-color: var(--ui-accent); }
 }
+
+.game-page .game-header.MuiCard-root { margin-bottom: 4px; }
+.game-page > .achievement-goal-button.MuiButton-root { margin-bottom: 8px; }

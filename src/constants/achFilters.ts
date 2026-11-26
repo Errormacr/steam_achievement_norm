@@ -7,5 +7,5 @@ export const SORTING_OPTIONS = [
   { value: 'displayName', label: 'Name' },
   { value: 'description', label: 'Description' },
   { value: 'percent', label: 'PercentPlayer' },
-  { value: 'unlockedDate', label: 'DataGain' }
+  { value: 'unlockedDate', label: 'achievementDateReceived' }
 ];

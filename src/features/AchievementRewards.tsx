@@ -1,6 +1,6 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Button, Dialog, DialogActions, DialogContent, DialogTitle, useMediaQuery } from '@mui/material';
-import { EmojiEventsOutlined } from '@mui/icons-material';
+import { EmojiEventsOutlined, LockOpenOutlined, LockOutlined } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import AchievementFallbackIcon from '../components/AchievementFallbackIcon';
@@ -14,10 +14,16 @@ const REVEAL_DURATION = 650;
 const PROGRESS_DURATION = 810;
 const FIRST_REVEAL_DELAY = 120;
 const REVEAL_SPAN = 1450;
+const LOCK_OPEN_DURATION = 320;
+
+type RewardPhase = 'locked' | 'opening' | 'revealing' | 'revealed';
 
 interface Props {
+  batchId: string;
   rewards: AchievementRewardGame[];
   accountProgress?: Percent;
+  restoredScrollTop?: number;
+  onNavigate: (scrollTop: number) => void;
   onClose: () => void;
 }
 
@@ -36,12 +42,13 @@ function RewardIcon ({ icon, legendary }: Readonly<{ icon: string | null; legend
   );
 }
 
-function RewardTile ({ achievement, appid, delay, rarityPercent, onClose }: Readonly<{
+function RewardTile ({ achievement, appid, batchId, delay, rarityPercent, onFollow }: Readonly<{
   achievement: Achievement;
   appid: number;
+  batchId: string;
   delay: number;
   rarityPercent: string;
-  onClose: () => void;
+  onFollow: React.MouseEventHandler<HTMLAnchorElement>;
 }>) {
   const rarity = getAchievementRarity(achievement.percent);
   const query = new URLSearchParams({ achievement: achievement.name });
@@ -49,7 +56,8 @@ function RewardTile ({ achievement, appid, delay, rarityPercent, onClose }: Read
 
   return (
     <li className="achievement-rewards__tile" data-rarity={rarity} style={style}>
-      <Link to={`/GamePage/${appid}/main?${query}`} className="achievement-rewards__reward-link" onClick={onClose}>
+      <Link to={`/GamePage/${appid}/main?${query}`} replace={false} state={{ achievementRewardBatchId: batchId }}
+        className="achievement-rewards__reward-link" onClick={onFollow}>
         <RewardIcon icon={achievement.icon} legendary={rarity === 'rare1'} />
         <span className="achievement-rewards__reward-copy">
           <strong>{achievement.displayName}</strong>
@@ -89,40 +97,69 @@ function RewardProgress ({ label, previous, current, delay, format }: Readonly<{
   );
 }
 
-export default function AchievementRewards ({ rewards, accountProgress, onClose }: Readonly<Props>) {
+export default function AchievementRewards ({ batchId, rewards, accountProgress, restoredScrollTop, onNavigate, onClose }: Readonly<Props>) {
   const { t, i18n } = useTranslation();
   const titleId = useId();
   const descriptionId = useId();
   const closeButton = useRef<HTMLButtonElement>(null);
+  const content = useRef<HTMLDivElement | null>(null);
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
-  const [animationFinished, setAnimationFinished] = useState(false);
+  const [phase, setPhase] = useState<RewardPhase>(restoredScrollTop === undefined ? 'locked' : 'revealed');
   const total = rewards.reduce((count, game) => count + game.achievements.length, 0);
   const stagger = Math.min(140, REVEAL_SPAN / Math.max(1, total - 1));
   const finalRevealEnd = FIRST_REVEAL_DELAY + (total - 1) * stagger + REVEAL_DURATION;
-  const animate = total > 0 && !animationFinished && !reducedMotion;
+  const showLock = phase === 'locked' || phase === 'opening';
+  const animate = phase === 'revealing' && !reducedMotion;
   const locale = i18n.language === 'russian' ? 'ru' : 'en';
   const percentage = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
   const formatPercent = (value: number) => `${percentage.format(value)}%`;
   const accountPercentage = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
   const delta = new Intl.NumberFormat(locale, { maximumFractionDigits: 2, signDisplay: 'exceptZero' });
+  const attachContent = useCallback((element: HTMLDivElement | null) => {
+    content.current = element;
+    if (element && restoredScrollTop !== undefined) element.scrollTop = restoredScrollTop;
+  }, [restoredScrollTop]);
+
+  const followRewardLink: React.MouseEventHandler<HTMLAnchorElement> = event => {
+    if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    onNavigate(content.current?.scrollTop ?? 0);
+  };
 
   useEffect(() => {
-    if (!animate) return;
-    const animationTime = finalRevealEnd + PROGRESS_DURATION;
-    const timer = window.setTimeout(() => setAnimationFinished(true), animationTime);
+    if (phase !== 'opening' && phase !== 'revealing') return;
+    if (reducedMotion) {
+      closeButton.current?.focus();
+      setPhase('revealed');
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      if (phase === 'opening') {
+        closeButton.current?.focus();
+        setPhase('revealing');
+      } else {
+        setPhase('revealed');
+      }
+    }, phase === 'opening' ? LOCK_OPEN_DURATION : finalRevealEnd + PROGRESS_DURATION);
     return () => window.clearTimeout(timer);
-  }, [animate, finalRevealEnd]);
+  }, [phase, reducedMotion, finalRevealEnd]);
 
   if (total === 0) return null;
 
   const dialogStyle = {
     '--reward-reveal-duration': `${REVEAL_DURATION}ms`,
+    '--reward-lock-duration': `${LOCK_OPEN_DURATION}ms`,
     '--reward-progress-duration': `${PROGRESS_DURATION}ms`
   } as React.CSSProperties;
   let firstRewardIndex = 0;
   const skipAnimation = () => {
     closeButton.current?.focus();
-    setAnimationFinished(true);
+    setPhase('revealed');
+  };
+  const unlock = () => {
+    if (phase !== 'locked') return;
+    if (reducedMotion) skipAnimation();
+    else setPhase('opening');
   };
 
   return (
@@ -134,7 +171,7 @@ export default function AchievementRewards ({ rewards, accountProgress, onClose 
       onClose={onClose}
       aria-labelledby={titleId}
       aria-describedby={descriptionId}
-      className={`achievement-rewards${animate ? ' achievement-rewards--animated' : ''}`}
+      className={`achievement-rewards${animate ? ' achievement-rewards--animated' : ''}${phase === 'opening' ? ' achievement-rewards--opening' : ''}`}
       slotProps={{ paper: { style: dialogStyle } }}
       transitionDuration={reducedMotion ? 0 : 180}
     >
@@ -145,7 +182,7 @@ export default function AchievementRewards ({ rewards, accountProgress, onClose 
           <p id={descriptionId}>{t('achievementRewardsCount', { count: total })}</p>
         </div>
       </div>
-      {accountProgress && (
+      {!showLock && accountProgress && (
         <section className="achievement-rewards__account" aria-label={t('achievementRewardsAccountProgress')}>
           <div className="achievement-rewards__account-heading">
             <span>{t('achievementRewardsAccountProgress')}</span>
@@ -157,8 +194,20 @@ export default function AchievementRewards ({ rewards, accountProgress, onClose 
             current={accountProgress.newPercent} delay={finalRevealEnd} format={value => `${accountPercentage.format(value)}%`} />
         </section>
       )}
-      <DialogContent className="achievement-rewards__content">
-        {rewards.map(game => {
+      <DialogContent className="achievement-rewards__content" ref={attachContent}>
+        {showLock ? (
+          <div className="achievement-rewards__lock-stage">
+            <button className="achievement-rewards__unlock" type="button" autoFocus
+              aria-disabled={phase === 'opening'} onClick={unlock}>
+              <span className="achievement-rewards__lock-medallion" aria-hidden="true">
+                {phase === 'opening' ? <LockOpenOutlined /> : <LockOutlined />}
+              </span>
+              <span className="achievement-rewards__unlock-label">
+                {t(phase === 'opening' ? 'achievementRewardsOpening' : 'achievementRewardsUnlock')}
+              </span>
+            </button>
+          </div>
+        ) : rewards.map(game => {
           const startIndex = firstRewardIndex;
           firstRewardIndex += game.achievements.length;
           const progressDelay = FIRST_REVEAL_DELAY + Math.max(startIndex, firstRewardIndex - 1) * stagger + REVEAL_DURATION;
@@ -168,16 +217,19 @@ export default function AchievementRewards ({ rewards, accountProgress, onClose 
               <header className="achievement-rewards__game-heading">
                 <GameCapsuleImage appid={String(game.appid)} alt="" capsuleUrl={game.capsuleUrl} size={144} className="achievement-rewards__cover" />
                 <div className="achievement-rewards__game-copy">
-                  <h3 id={`${titleId}-${game.appid}`}>{game.gameName}</h3>
+                  <h3 id={`${titleId}-${game.appid}`}>
+                    <Link to={`/GamePage/${game.appid}/main`} replace={false} state={{ achievementRewardBatchId: batchId }}
+                      className="achievement-rewards__game-link" onClick={followRewardLink}>{game.gameName}</Link>
+                  </h3>
                   <RewardProgress label={t('achievementRewardsProgress')} previous={game.previousPercent}
                     current={game.percent} delay={progressDelay} format={formatPercent} />
                 </div>
               </header>
               <ul className="achievement-rewards__tiles">
                 {game.achievements.map((achievement, index) => (
-                  <RewardTile key={achievement.name} achievement={achievement} appid={game.appid}
+                  <RewardTile key={achievement.name} achievement={achievement} appid={game.appid} batchId={batchId}
                     delay={FIRST_REVEAL_DELAY + (startIndex + index) * stagger}
-                    rarityPercent={formatPercent(achievement.percent)} onClose={onClose} />
+                    rarityPercent={formatPercent(achievement.percent)} onFollow={followRewardLink} />
                 ))}
               </ul>
             </section>
@@ -185,8 +237,8 @@ export default function AchievementRewards ({ rewards, accountProgress, onClose 
         })}
       </DialogContent>
       <DialogActions className="achievement-rewards__actions">
-        {animate && <Button onClick={skipAnimation}>{t('achievementRewardsSkip')}</Button>}
-        <Button variant="contained" autoFocus ref={closeButton} onClick={onClose}>{t('Close')}</Button>
+        {(animate || phase === 'opening') && <Button onClick={skipAnimation}>{t('achievementRewardsSkip')}</Button>}
+        <Button variant="contained" autoFocus={!showLock} ref={closeButton} onClick={onClose}>{t('Close')}</Button>
       </DialogActions>
     </Dialog>
   );

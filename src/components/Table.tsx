@@ -16,20 +16,21 @@ interface TableProps {
 const Table: React.FC<TableProps> = ({ achievements, all, selectedSort, descending, onSort, lastElementRef }) => {
   const { t } = useTranslation();
   const sortOptions = [
-    { value: 'displayName', label: t('Name') },
-    { value: 'description', label: t('Description') },
-    { value: 'percent', label: t('PercentPlayer') },
-    { value: 'unlockedDate', label: t('DataGain') }
+    { value: 'displayName', label: t('achievementTableTitle') },
+    { value: 'percent', label: t('PercentAchSort') },
+    { value: 'unlockedDate', label: t('achievementDateReceived') }
   ];
-
-  if (!all) sortOptions.unshift({ value: 'unlocked', label: t('Gained') });
 
   return (
     <div className="table-container achievement-table">
       <table aria-label={t('Ach')}>
+        <colgroup>
+          <col />
+          <col className="achievement-table__percent-column" />
+          <col className="achievement-table__date-column" />
+        </colgroup>
         <thead>
           <tr>
-            {all && <th scope="col" />}
             {sortOptions.map(({ value, label }) => {
               const active = selectedSort === value;
               return (
@@ -52,6 +53,7 @@ const Table: React.FC<TableProps> = ({ achievements, all, selectedSort, descendi
             <AchievementRow
               key={`${achievement.appid}-${achievement.name}`}
               achievement={achievement}
+              showGame={all}
               isLast={index === achievements.length - 1}
               lastElementRef={lastElementRef}
             />

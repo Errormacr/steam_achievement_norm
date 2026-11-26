@@ -4,20 +4,23 @@ import { AchievmentsFromView } from '../types';
 import AchievementImage from '../components/AchievementImage';
 import { GoalButton } from '../components/GoalButton';
 import { getAchievementDate } from '../utils/achievementDate';
+import { getAchievementRarity } from '../utils/achievementRarity';
 
 interface AchievementListProps {
   achievements: AchievmentsFromView[];
+  showGame: boolean;
   newAchievements: number[];
   lastAchievementRef: (node: HTMLElement | null) => void;
 }
 
-export const AchievementList: React.FC<AchievementListProps> = ({ achievements, newAchievements, lastAchievementRef }) => {
+export const AchievementList: React.FC<AchievementListProps> = ({ achievements, showGame, newAchievements, lastAchievementRef }) => {
   const { t, i18n } = useTranslation();
   const locale = i18n.language === 'russian' ? 'ru' : 'en';
   return (
     <div className="AchCont">
       {achievements.map((achievement, index, arr) => {
         const date = getAchievementDate(achievement.unlocked, achievement.unlockedDate, i18n.language);
+        const gameName = showGame ? achievement.game?.gamename : undefined;
         return (
           <article
             key={`${achievement.appid}-${achievement.name}`}
@@ -32,15 +35,15 @@ export const AchievementList: React.FC<AchievementListProps> = ({ achievements, 
                 percent={achievement.percent}
                 unlockedDate={achievement.unlockedDate}
                 unlocked={achievement.unlocked}
-                gameName={achievement.game?.gamename}
+                gameName={gameName}
                 gray={!achievement.unlocked}
                 keyboardDetails
               />
               <div className="achievement-item__name">
                 <h2>{achievement.displayName}</h2>
-                {achievement.game?.gamename && <span>{achievement.game.gamename}</span>}
+                {gameName && <span>{gameName}</span>}
               </div>
-              <span className="achievement-item__percent" title={t('PercentPlayer')}>
+              <span className="achievement-item__percent achievement-percent" data-rarity={getAchievementRarity(achievement.percent)} title={t('PercentPlayer')}>
                 {achievement.percent.toLocaleString(locale, { maximumFractionDigits: 2 })}%
               </span>
             </div>
@@ -49,7 +52,7 @@ export const AchievementList: React.FC<AchievementListProps> = ({ achievements, 
               <dt>{t('DataGain')}</dt>
               <dd>{date ? <time dateTime={date.iso} title={date.detail}>{date.label}</time> : achievement.unlocked ? t('achievementDateUnknown') : '—'}</dd>
             </dl>
-            <div><GoalButton appid={achievement.appid} achievementName={achievement.name} /></div>
+            <GoalButton appid={achievement.appid} achievementName={achievement.name} />
           </article>
         );
       })}

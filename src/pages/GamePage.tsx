@@ -9,7 +9,7 @@ import ActionBar from '../components/ActionBar';
 import { GoalButton } from '../components/GoalButton';
 import { useGameData } from '../hooks/useGameData';
 import AchievementsDisplay from '../features/AchievementsDisplay';
-import type { ShowAchievementRewards } from '../types';
+import type { LayoutContext } from '../components/Layout';
 import '../styles/scss/PageShell.scss';
 import '../styles/scss/GamePage.scss';
 
@@ -26,8 +26,8 @@ const GamePageContent: React.FC<{ steamId: string | null; appid: string; languag
   const navigate = useNavigate();
   const { state } = useLocation();
   const { backWindow } = useParams<{ backWindow: string }>();
-  const showRewards = useOutletContext<ShowAchievementRewards | undefined>();
-  const { game, loaded, fetchUpdatedGameData, achievementRevision, isUpdating } = useGameData(steamId, appid, language, showRewards);
+  const layout = useOutletContext<LayoutContext | undefined>();
+  const { game, loaded, fetchUpdatedGameData, achievementRevision, isUpdating } = useGameData(steamId, appid, language, layout?.showRewards);
   const [tableOrBox, setTableOrBox] = useState(true);
   const [searchParams, setSearchParams] = useSearchParams();
   const status = searchParams.get('status');
@@ -64,6 +64,10 @@ const GamePageContent: React.FC<{ steamId: string | null; appid: string; languag
   };
 
   const handleBack = () => {
+    if (layout?.canReturnToRewards) {
+      navigate(-1);
+      return;
+    }
     if (backWindow === 'main') {
       navigate('/', { state });
       return;
@@ -81,7 +85,7 @@ const GamePageContent: React.FC<{ steamId: string | null; appid: string; languag
     <I18nextProvider i18n={i18n}>
       <Container maxWidth={false} disableGutters className="page-shell game-page">
         <Button className="game-page__back" startIcon={<ArrowBack />} onClick={handleBack}>
-          {backWindow === 'main' ? t('Profile') : t('Games')}
+          {t(layout?.canReturnToRewards ? 'achievementRewardsBack' : backWindow === 'main' ? 'Profile' : 'Games')}
         </Button>
         {loaded && game && game.appid !== 0 ? (
           <>

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { I18nextProvider, useTranslation } from 'react-i18next';
-import { FaArrowLeft } from 'react-icons/fa';
+import ArrowBack from '@mui/icons-material/ArrowBack';
 import i18n from 'i18next';
 import { Box, Button, Container, IconButton, Typography } from '@mui/material';
 
@@ -144,7 +144,7 @@ const AchPage: React.FC = () => {
       <Container maxWidth={false} disableGutters className="page-shell achievements-page">
         <Box className="page-shell__header">
           <IconButton onClick={handleGoBack} className="page-shell__back" aria-label={t('Back')}>
-            <FaArrowLeft />
+            <ArrowBack />
           </IconButton>
           <div>
             <Typography component="h1" variant="h4" className="page-shell__title">{t('Ach')}</Typography>

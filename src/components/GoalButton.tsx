@@ -63,7 +63,7 @@ export function GoalButton ({ appid, achievementName, onChange, edit }: Readonly
   const label = t(edit || saved ? 'goalEdit' : achievementName ? 'goalPinAchievement' : 'goalPinGame');
   return (
     <>
-      <Button size="small" startIcon={<PushPinOutlined />} onClick={() => {
+      <Button className="achievement-goal-button" size="small" startIcon={<PushPinOutlined />} onClick={() => {
         setDraft(undefined);
         setFailed(false);
         setOpen(true);

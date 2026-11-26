@@ -1,9 +1,13 @@
-import React, { useMemo } from 'react';
+import React, { useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import Popover from '@mui/material/Popover';
+import Search from '@mui/icons-material/Search';
+import SwapVert from '@mui/icons-material/SwapVert';
 import IdKeyInput from '../components/IdKeyInput';
 import { AchievementFiltersState } from '../hooks/useAchievementFilters';
 import { RARE_FILTER_OPTIONS, SORTING_OPTIONS } from '../constants/achFilters';
 import { Dropdown } from '../components/Dropdown';
+import { ResetButton } from '../components/ResetButton';
 
 interface AchievementFilterBarProps {
   all?: boolean;
@@ -54,6 +58,8 @@ export const AchievementFilterBar: React.FC<AchievementFilterBarProps> = ({
   maxPercent = 100
 }) => {
   const { t } = useTranslation();
+  const [gameSearchAnchor, setGameSearchAnchor] = useState<HTMLButtonElement | null>(null);
+  const gameSearchId = useId();
   const {
     searchQueryGameName,
     searchQueryAch,
@@ -70,45 +76,76 @@ export const AchievementFilterBar: React.FC<AchievementFilterBarProps> = ({
 
   return (
     <div className="inputSortFilterContainerAch">
-      {all && (
+      <div className="achievement-filters__search">
+        <Search aria-hidden="true" />
         <IdKeyInput
-          placeholder={t('SearchGames')}
-          value={searchQueryGameName}
+          placeholder={t('SearchAch')}
+          value={searchQueryAch}
           onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-            handleFilterChange(filters, onFilterChange, { searchQueryGameName: e.target.value })
+            handleFilterChange(filters, onFilterChange, { searchQueryAch: e.target.value })
           }
         />
+      </div>
+      {all && (
+        <div className="achievement-filters__game">
+          <button
+            type="button"
+            className="dropdown-button"
+            aria-haspopup="dialog"
+            aria-expanded={Boolean(gameSearchAnchor)}
+            aria-controls={gameSearchAnchor ? gameSearchId : undefined}
+            onClick={(event) => setGameSearchAnchor(event.currentTarget)}
+          >
+            <span>{searchQueryGameName || t('AllAChInGameSort')}</span>
+          </button>
+          <Popover
+            open={Boolean(gameSearchAnchor)}
+            anchorEl={gameSearchAnchor}
+            onClose={() => setGameSearchAnchor(null)}
+            anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+            slotProps={{ paper: { className: 'achievement-filters__game-popover' } }}
+          >
+            <div id={gameSearchId} role="dialog" aria-label={t('SearchGames')} className="achievement-filters__game-search dropdown-container">
+              <IdKeyInput
+                placeholder={t('SearchGames')}
+                value={searchQueryGameName}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                  handleFilterChange(filters, onFilterChange, { searchQueryGameName: e.target.value })
+                }
+              />
+              {searchQueryGameName && <ResetButton onReset={() => handleFilterChange(filters, onFilterChange, { searchQueryGameName: '' })} />}
+            </div>
+          </Popover>
+        </div>
       )}
-      <IdKeyInput
-        placeholder={t('SearchAch')}
-        value={searchQueryAch}
-        onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-          handleFilterChange(filters, onFilterChange, { searchQueryAch: e.target.value })
-        }
-      />
-      <Dropdown
-        options={sortingOptions}
-        selectedValue={selectedValue}
-        onSelect={(value) => handleFilterChange(filters, onFilterChange, { selectedValue: value })}
-        buttonText="SortBy"
-      />
-      <Dropdown
-        options={rareFilterOptions}
-        selectedValue={selectedCompletionFilterValue}
-        onSelect={(value) => handleCompletionFilterChange(filters, onFilterChange, value)}
-        buttonText="GainedPercent"
-        onReset={() =>
-          handleFilterChange(filters, onFilterChange, { selectedCompletionFilterValue: null })
-        }
-      />
+      <div className="achievement-filters__rarity">
+        <Dropdown
+          options={rareFilterOptions}
+          selectedValue={selectedCompletionFilterValue}
+          onSelect={(value) => handleCompletionFilterChange(filters, onFilterChange, value)}
+          buttonText="achievementRarityFilter"
+          onReset={() =>
+            handleFilterChange(filters, onFilterChange, { selectedCompletionFilterValue: null })
+          }
+        />
+      </div>
+      <div className="achievement-filters__sort">
+        <Dropdown
+          options={sortingOptions}
+          selectedValue={selectedValue}
+          onSelect={(value) => handleFilterChange(filters, onFilterChange, { selectedValue: value })}
+          buttonText="SortBy"
+        />
+      </div>
       <button
         className="arrows-container"
         type="button"
         aria-label={t('SortDirection')}
         aria-pressed={desc}
+        title={t(desc ? 'GamesSortAscending' : 'GamesSortDescending')}
         onClick={() => handleFilterChange(filters, onFilterChange, { desc: !desc })}
       >
-        <span className="arrow" aria-hidden="true">{desc ? '↓' : '↑'}</span>
+        <SwapVert aria-hidden="true" />
       </button>
     </div>
   );

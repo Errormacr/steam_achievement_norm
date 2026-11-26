@@ -2,7 +2,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Box, Button, ToggleButton, ToggleButtonGroup } from '@mui/material';
-import { Update } from '@mui/icons-material';
+import { Refresh } from '@mui/icons-material';
 import '../styles/scss/ActionBar.scss';
 
 interface ActionBarProps {
@@ -29,9 +29,9 @@ const ActionBar: React.FC<ActionBarProps> = ({
     <Box className="action-bar">
       <Box className="action-bar__buttons">
         <Button
-          className="action-bar__button"
+          className="action-bar__button action-bar__button--update"
           variant="contained"
-          startIcon={<Update />}
+          startIcon={<Refresh />}
           onClick={onUpdate}
           disabled={isUpdating}
         >

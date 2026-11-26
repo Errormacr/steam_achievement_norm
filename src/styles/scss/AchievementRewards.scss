@@ -60,6 +60,62 @@
     overscroll-behavior: contain;
   }
 
+  &__lock-stage {
+    display: grid;
+    min-height: 220px;
+    place-items: center;
+    padding: 18px 12px;
+    border: 1px solid var(--ui-line);
+    border-radius: 13px;
+    background: radial-gradient(ellipse at 50% 35%, rgb(255 194 84 / 12%), transparent 65%), var(--ui-nav);
+  }
+
+  &__unlock {
+    display: grid;
+    justify-items: center;
+    gap: 14px;
+    max-width: 100%;
+    padding: 12px;
+    border: 0;
+    border-radius: 12px;
+    color: inherit;
+    background: transparent;
+    font: inherit;
+    cursor: pointer;
+
+    &:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 3px; }
+    &[aria-disabled='true'] { cursor: wait; }
+
+    &:is(:hover, :focus-visible) .achievement-rewards__lock-medallion {
+      border-color: #ffd786;
+      box-shadow: 0 0 30px rgb(255 190 75 / 28%);
+    }
+  }
+
+  &__lock-medallion {
+    display: grid;
+    width: 86px;
+    height: 86px;
+    place-items: center;
+    border: 1px solid rgb(255 197 90 / 52%);
+    border-radius: 26px;
+    color: #ffcf78;
+    background: linear-gradient(145deg, rgb(255 207 114 / 23%), rgb(255 170 61 / 5%));
+    box-shadow: 0 0 22px rgb(255 190 75 / 15%);
+
+    .MuiSvgIcon-root { font-size: 42px; }
+  }
+
+  &__unlock-label {
+    padding: 8px 20px;
+    border: 1px solid rgb(255 197 90 / 52%);
+    border-radius: 8px;
+    background: #ffcf78;
+    color: #211708;
+    font-weight: 700;
+    text-align: center;
+  }
+
   &__account {
     padding: 12px 24px;
     border-bottom: 1px solid var(--ui-line);
@@ -111,6 +167,13 @@
     font-weight: 700;
     line-height: 1.25;
     overflow-wrap: anywhere;
+  }
+
+  &__game-link {
+    color: inherit;
+    text-underline-offset: 3px;
+
+    &:hover, &:focus-visible { color: var(--ui-accent); }
   }
 
   &__progress {
@@ -281,6 +344,12 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .achievement-rewards__lock-medallion { transition: box-shadow 160ms ease, border-color 160ms ease; }
+
+  .achievement-rewards--opening .achievement-rewards__lock-medallion {
+    animation: achievement-reward-unlock var(--reward-lock-duration) ease-out both;
+  }
+
   .achievement-rewards--animated {
     .achievement-rewards__tile {
       animation: achievement-reward-reveal var(--reward-reveal-duration) cubic-bezier(.18, .7, .25, 1) var(--reward-delay) both;
@@ -303,6 +372,12 @@
       animation: achievement-reward-progress var(--reward-progress-duration) cubic-bezier(.18, .7, .25, 1) var(--reward-progress-delay) both;
     }
   }
+}
+
+@keyframes achievement-reward-unlock {
+  0% { transform: scale(.94) rotate(-6deg); }
+  55% { transform: scale(1.12); box-shadow: 0 0 38px rgb(255 190 75 / 55%); }
+  100% { transform: scale(1.03); opacity: .72; }
 }
 
 @keyframes achievement-reward-reveal {

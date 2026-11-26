@@ -3,72 +3,51 @@ import { useTranslation } from 'react-i18next';
 import { AchievmentsFromView } from '../types';
 import { getAchievementDate } from '../utils/achievementDate';
 import { getAchievementRarity } from '../utils/achievementRarity';
-import AchievementFallbackIcon from './AchievementFallbackIcon';
-import { useImageFallback } from '../hooks/useImageFallback';
+import AchievementImage from './AchievementImage';
 import { GoalButton } from './GoalButton';
 
 interface AchievementRowProps {
-    achievement: AchievmentsFromView;
-    isLast: boolean;
-    lastElementRef: (node: HTMLTableRowElement) => void;
+  achievement: AchievmentsFromView;
+  showGame: boolean;
+  isLast: boolean;
+  lastElementRef: (node: HTMLTableRowElement | null) => void;
 }
 
-export const AchievementRow: React.FC<AchievementRowProps> = ({ achievement, isLast, lastElementRef }) => {
+export const AchievementRow: React.FC<AchievementRowProps> = ({ achievement, showGame, isLast, lastElementRef }) => {
   const { t, i18n } = useTranslation();
-  const rarity = getAchievementRarity(achievement.percent);
-  const imgClass = `${rarity} table-ach-img`;
   const date = getAchievementDate(achievement.unlocked, achievement.unlockedDate, i18n.language);
-  const unknownDateLabel = achievement.unlocked ? t('achievementDateUnknown') : undefined;
+  const gameName = showGame ? achievement.game?.gamename : undefined;
   const percent = achievement.percent.toLocaleString(i18n.language === 'russian' ? 'ru' : 'en', { maximumFractionDigits: 2 });
 
-  const icon = achievement.unlocked ? achievement.icon : achievement.grayIcon;
-  // Falls back not only when the URL is missing, but also when Steam's CDN
-  // answers 404 for it.
-  const { handleError, canRender } = useImageFallback(icon);
-
-  // Mirrors the tooltip built in AchievementImage so both views expose the
-  // same details on hover, for real and for placeholder icons alike.
-  const title = [
-    achievement.displayName,
-    achievement.description,
-    `${percent}%`,
-    date?.detail ?? unknownDateLabel,
-  ]
-    .filter(Boolean)
-    .join('\n');
-
   return (
-        <tr
-            ref={isLast ? lastElementRef : undefined}
-        >
-            <td>
-              <div className="achievement-hover achievement-table__icon" data-rarity={rarity}>
-                {canRender ? (
-                <img
-                  className={imgClass}
-                  src={icon as string}
-                  alt={achievement.displayName}
-                  title={title}
-                  onError={handleError}
-                />
-              ) : (
-                <AchievementFallbackIcon
-                  className={imgClass}
-                  gray={!achievement.unlocked}
-                  size={40}
-                  title={title}
-                />
-                )}
-              </div>
-            </td>
-            <td>
-              <strong>{achievement.displayName}</strong>
-              {achievement.game?.gamename && <span className="achievement-table__game">{achievement.game.gamename}</span>}
-              <div><GoalButton appid={achievement.appid} achievementName={achievement.name} /></div>
-            </td>
-            <td>{achievement.description || '—'}</td>
-            <td className="achievement-table__percent">{percent}%</td>
-            <td>{date ? <time dateTime={date.iso} title={date.detail}>{date.label}</time> : unknownDateLabel ?? '—'}</td>
-        </tr>
+    <tr ref={isLast ? lastElementRef : undefined}>
+      <td>
+        <div className="achievement-table__item">
+          <AchievementImage
+            icon={achievement.unlocked ? achievement.icon : achievement.grayIcon}
+            displayName={achievement.displayName}
+            description={achievement.description}
+            percent={achievement.percent}
+            unlockedDate={achievement.unlockedDate}
+            unlocked={achievement.unlocked}
+            gameName={gameName}
+            gray={!achievement.unlocked}
+            keyboardDetails
+          />
+          <div className="achievement-table__copy">
+            <strong>{achievement.displayName}</strong>
+            <p>{achievement.description || '—'}</p>
+            <div className="achievement-table__meta">
+              <GoalButton appid={achievement.appid} achievementName={achievement.name} />
+              {gameName && <span className="achievement-table__game">{gameName}</span>}
+            </div>
+          </div>
+        </div>
+      </td>
+      <td className="achievement-table__percent achievement-percent" data-rarity={getAchievementRarity(achievement.percent)}>{percent}%</td>
+      <td>
+        {date ? <time dateTime={date.iso} title={date.detail}>{date.label}</time> : achievement.unlocked ? t('achievementDateUnknown') : '—'}
+      </td>
+    </tr>
   );
 };

@@ -2,37 +2,38 @@
   display: block;
   margin: 0;
   overflow-x: auto;
-  padding: 8px;
+  padding: 0;
   border: 1px solid var(--ui-line);
   border-radius: 12px;
-  background: var(--ui-nav);
+  background: var(--ui-surface);
 
   table {
     width: 100%;
-    min-width: 640px;
-    border-collapse: separate;
-    border-spacing: 0 5px;
+    min-width: 560px;
+    border-collapse: collapse;
     table-layout: fixed;
   }
 
   th,
   td {
-    padding: 10px 12px;
+    padding: 7px 12px;
     text-align: start;
     overflow-wrap: anywhere;
     border: 0;
+    border-bottom: 1px solid var(--ui-line);
   }
 
   th {
     color: var(--ui-muted);
-    background: transparent;
+    height: 44px;
+    background: var(--ui-nav);
+    font-size: 0.875rem;
     font-weight: 600;
   }
 
-  th:first-child { width: 64px; }
-  th:nth-child(2) { width: 24%; }
-  th:nth-child(4) { width: 15%; }
-  th:last-child { width: 17%; }
+  .achievement-table__percent-column { width: 100px; }
+  .achievement-table__date-column { width: 160px; }
+  th:first-child { padding-inline-start: 68px; }
 
   th button {
     padding: 0;
@@ -47,25 +48,65 @@
   th button:hover,
   th[aria-sort] button { color: var(--ui-accent); }
 
+  tbody tr { height: 78px; }
+  tbody tr:nth-child(even) td { background: var(--ui-nav); }
+  tbody tr:last-child td { border-bottom: 0; }
+
   td {
     background: var(--ui-surface);
     color: var(--ui-muted);
-    line-height: 1.35;
+    font-size: 0.8125rem;
+    line-height: 1.25;
   }
 
-  td:first-child { border-radius: 8px 0 0 8px; }
-  td:last-child { border-radius: 0 8px 8px 0; }
-  td strong { color: var(--ui-fg); }
-  .achievement-table__percent { color: var(--ui-accent); }
-  .achievement-table__game { display: block; font-size: 0.8125rem; }
+  .achievement-table__item {
+    display: grid;
+    grid-template-columns: 50px minmax(0, 1fr);
+    align-items: center;
+    gap: 14px;
+  }
 
-  .achievement-table__icon { width: fit-content; }
+  .achievement-table__copy {
+    strong {
+      display: block;
+      color: var(--ui-fg);
+      font-size: 0.9375rem;
+      font-weight: 600;
+    }
 
-  .table-ach-img {
+    p { margin: 1px 0 0; }
+  }
+
+  .achievement-table__meta {
+    display: grid;
+    grid-template-columns: minmax(145px, min(52%, 331px)) minmax(0, 1fr);
+    align-items: center;
+    column-gap: 6px;
+  }
+
+  .achievement-table__meta .achievement-goal-button.MuiButton-root { min-height: 22px; }
+
+  .achievement-table__game {
+    grid-column: 2;
+    color: var(--ui-subtle);
+    font-size: 0.75rem;
+  }
+
+  .achievement-table__percent {
+    color: var(--achievement-percent-color);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .achievement-table__item .achievement-hover { --achievement-hover-radius: 6px; }
+
+  .achievement-table__item .achievement-hover > :is(img, svg) {
     display: block;
-    width: 40px;
-    height: 40px;
-    border-radius: 8px;
+    width: 50px;
+    height: 50px;
+    border: 0;
+    border-radius: 6px;
+    box-shadow: none;
     object-fit: cover;
   }
 }
