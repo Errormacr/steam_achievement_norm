@@ -1,17 +1,18 @@
 import React from 'react';
 import Histogram from '../components/Histogram';
-import { useAchRareHistogramData } from '../hooks/useAchRareHistogramData';
+import type { useAchRareHistogramData } from '../hooks/useAchRareHistogramData';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { achievementStatsPath } from '../utils/statsRoutes';
 
 interface AchRareHistogramProps {
   gameAppid?: number;
+  result: ReturnType<typeof useAchRareHistogramData>;
 }
 
-const AchRareHistogram: React.FC<AchRareHistogramProps> = ({ gameAppid }) => {
+const AchRareHistogram: React.FC<AchRareHistogramProps> = ({ gameAppid, result }) => {
   const navigate = useNavigate();
-  const { data, isLoading, error } = useAchRareHistogramData(gameAppid);
+  const { data, isLoading, error } = result;
   const { t } = useTranslation();
 
   if (isLoading) {

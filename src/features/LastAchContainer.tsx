@@ -1,3 +1,4 @@
+import { useDataRevision } from '../hooks/useDataRevision';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import '../styles/scss/LastAchContainer.scss';
@@ -13,9 +14,9 @@ const LastAchContainer: React.FC<{ steamId: string }> = ({ steamId }) => {
   const [allAch, setAllAch] = useState<AchievmentsFromView[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
 
+  const dataRevision = useDataRevision();
   useEffect(() => {
     let active = true;
-    setAllAch(null);
     setLoadFailed(false);
     const query = new URLSearchParams({
       orderBy: 'unlockedDate',
@@ -35,9 +36,9 @@ const LastAchContainer: React.FC<{ steamId: string }> = ({ steamId }) => {
     return () => {
       active = false;
     };
-  }, [language, steamId]);
+  }, [language, steamId, dataRevision]);
 
-  if (loadFailed) return <p role="alert">{t('LoadFail')}</p>;
+  if (loadFailed && !allAch) return <p role="alert">{t('LoadFail')}</p>;
   if (!allAch) return <p role="status">{t('loading')}</p>;
   if (!allAch.length) return <p>{t('noAchievements')}</p>;
 

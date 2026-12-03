@@ -1,3 +1,4 @@
+import { useDataRevision } from '../hooks/useDataRevision';
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -23,7 +24,12 @@ import AchievementFallbackIcon from './AchievementFallbackIcon';
 import { buildCapsuleImageUrl, GameCapsuleFallback, getDefaultCapsuleUrl } from './GameCapsuleImage';
 import '../styles/scss/GameCard.scss';
 
-const GameCard: React.FC<GamePageProps & { onOpen?: () => void; footer?: React.ReactNode; summary?: GameDataRow }> = ({ appid, backWindow, onOpen, footer, summary }) => {
+export type GameCardSummary = Pick<GameDataRow, 'game' | 'percent' | 'allAchCount' | 'unlockedCount' | 'playtime' | 'achievementPreview'> & {
+  appid: number;
+  lastLaunchTime: Date | string | null;
+};
+
+const GameCard: React.FC<GamePageProps & { onOpen?: () => void; footer?: React.ReactNode; summary?: GameCardSummary; waitForSummary?: boolean }> = ({ appid, backWindow, onOpen, footer, summary, waitForSummary }) => {
   const navigate = useNavigate();
   const { t, i18n } = useTranslation();
   const language = i18n.language;
@@ -31,7 +37,7 @@ const GameCard: React.FC<GamePageProps & { onOpen?: () => void; footer?: React.R
   const [detailResult, setDetailResult] = useState<{ path: string; game: GameDataWithAch }>();
   const [failedCoverUrl, setFailedCoverUrl] = useState<string>();
   const steamId = localStorage.getItem('steamId');
-  const detailPath = steamId && !summary?.achievementPreview
+  const detailPath = steamId && !waitForSummary && !summary?.achievementPreview
     ? `user/${steamId}/game/${appid}/data?language=${language}`
     : undefined;
 
@@ -42,6 +48,7 @@ const GameCard: React.FC<GamePageProps & { onOpen?: () => void; footer?: React.R
     });
   };
 
+  const dataRevision = useDataRevision();
   useEffect(() => {
     if (!detailPath) return;
     let active = true;
@@ -49,7 +56,7 @@ const GameCard: React.FC<GamePageProps & { onOpen?: () => void; footer?: React.R
       .then(game => { if (active) setDetailResult({ path: detailPath, game }); })
       .catch(error => logger.error(`Failed to load game data for appid ${appid}`, error));
     return () => { active = false; };
-  }, [appid, detailPath]);
+  }, [appid, detailPath, dataRevision]);
 
   const details = detailResult?.path === detailPath ? detailResult?.game : undefined;
   const game = summary?.game ?? details;
@@ -68,6 +75,8 @@ const GameCard: React.FC<GamePageProps & { onOpen?: () => void; footer?: React.R
   const fallbackImageUrl = getDefaultCapsuleUrl(appid);
   const capsuleImageUrl = buildCapsuleImageUrl(appid, game?.capsuleUrl);
   const locale = language === 'russian' ? 'ru' : 'en';
+
+  if (waitForSummary && !summary) return null;
 
   return (
     <Card className={`game-card${percent === 100 ? ' game-card--complete' : ''}${footer ? ' game-card--has-footer' : ''}`}>

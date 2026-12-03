@@ -1,17 +1,20 @@
 import React, { useMemo } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { I18nextProvider, useTranslation } from 'react-i18next';
 import { FaArrowLeft } from 'react-icons/fa';
 import i18n from 'i18next';
-import { Box, Card, CardContent, IconButton, Typography } from '@mui/material';
+import { Box, Card, CardContent, IconButton, Tab, Tabs, Typography } from '@mui/material';
 
+import { useAchRareHistogramData } from '../hooks/useAchRareHistogramData';
 import AchRareHistogram from '../features/AchRareHistogram';
 import AchRareDiagram from '../features/AchRareDiagram';
 import AchTimeHistogram from '../features/AchTimeHistogram';
 import AchAccPercentHistogram from '../features/AchAccPercentHistogram';
 import GamesByCompletionDiagram from '../features/GamesByCompletionDiagram';
 import GamesPercentsByTimeChart from '../features/GamesPercentsByTimeChart';
+import MonthlySummary from '../features/MonthlySummary';
 import { useScrollRestore } from '../hooks/useScrollRestore';
+import { currentStatsMonth, isStatsMonth } from '../utils/statsMonth';
 
 import '../styles/scss/StatsPage.scss';
 import '../styles/scss/PageShell.scss';
@@ -29,15 +32,17 @@ const ChartCard: React.FC<{ title: string; children: React.ReactNode }> = ({ tit
 
 const StatsPage: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { gameAppid } = useParams<{ gameAppid?: string }>();
   const { t } = useTranslation();
   const gameId = gameAppid ? Number(gameAppid) : undefined;
   const isGlobalStats = !gameAppid || Number.isNaN(gameId);
-  const storageKey = useMemo(() => `statsPage:${gameAppid ?? 'global'}`, [gameAppid]);
+  const rawMonth = searchParams.get('month');
+  const selectedMonth = isStatsMonth(rawMonth) && rawMonth <= currentStatsMonth() ? rawMonth : undefined;
+  const showMonthly = isGlobalStats && Boolean(selectedMonth);
+  const storageKey = `statsPage:${gameAppid ?? 'global'}${showMonthly ? ':monthly' : ''}`;
 
-  // Call hook for its side effect (scroll restore via useEffect)
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const _restore = useScrollRestore(storageKey);
+  useScrollRestore(storageKey, !showMonthly);
 
   const handleGoBack = () => {
     if (globalThis.history.length > 1) {
@@ -48,17 +53,18 @@ const StatsPage: React.FC = () => {
     navigate('/');
   };
 
+  const rarity = useAchRareHistogramData(isGlobalStats ? undefined : gameId, !showMonthly);
   const charts = useMemo(() => {
     const base = [
       {
         id: 'distribution',
         title: t('achievementsDistributionByPlayers'),
-        content: <AchRareHistogram gameAppid={isGlobalStats ? undefined : gameId} />
+        content: <AchRareHistogram result={rarity} gameAppid={isGlobalStats ? undefined : gameId} />
       },
       {
         id: 'rarity',
         title: t('achievementsFrequencyByRarity'),
-        content: <AchRareDiagram gameAppid={isGlobalStats ? undefined : gameId} />
+        content: <AchRareDiagram result={rarity} gameAppid={isGlobalStats ? undefined : gameId} />
       },
       {
         id: 'received-per-day',
@@ -86,7 +92,7 @@ const StatsPage: React.FC = () => {
       );
     }
     return base;
-  }, [gameId, isGlobalStats, t]);
+  }, [gameId, isGlobalStats, rarity, t]);
 
   return (
     <I18nextProvider i18n={i18n}>
@@ -104,13 +110,27 @@ const StatsPage: React.FC = () => {
             </Typography>
           </div>
         </Box>
-        <div className="charts-container">
+        {isGlobalStats && (
+          <Tabs
+            aria-label={t('statsTitleGlobal')}
+            value={showMonthly ? 'monthly' : 'overview'}
+            onChange={(_, tab) => setSearchParams(tab === 'monthly' ? { month: currentStatsMonth() } : {}, { replace: true })}
+            className="stats-page__tabs"
+          >
+            <Tab value="overview" label={t('monthlyOverview')} />
+            <Tab value="monthly" label={t('monthlyTitle')} />
+          </Tabs>
+        )}
+        {showMonthly && selectedMonth ? (
+          <MonthlySummary month={selectedMonth} scrollKey={storageKey}
+            onMonthChange={month => setSearchParams({ month }, { replace: true })} />
+        ) : <div className="charts-container">
           {charts.map((chart) => (
             <ChartCard key={chart.id} title={chart.title}>
               {chart.content}
             </ChartCard>
           ))}
-        </div>
+        </div>}
       </div>
     </I18nextProvider>
   );

@@ -1,7 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
-import { useRareAchievementCount } from '../hooks/useRareAchievementCount';
+import type { useAchRareHistogramData } from '../hooks/useAchRareHistogramData';
 import { RARE_ACHIEVEMENT_CATEGORIES } from '../constants/achRareDiagram';
 import { CustomPieChart } from '../components/CustomPieChart';
 import { achievementStatsPath } from '../utils/statsRoutes';
@@ -9,6 +9,7 @@ import '../styles/scss/DashboardWidgets.scss';
 
 interface AchRareDiagramProps {
   gameAppid?: number;
+  result: ReturnType<typeof useAchRareHistogramData>;
 }
 
 interface PieData {
@@ -19,15 +20,20 @@ interface PieData {
 }
 
 export default function AchRareDiagram({
-  gameAppid,
+  gameAppid, result,
 }: Readonly<AchRareDiagramProps>) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { counts, isLoading, failed } = useRareAchievementCount(gameAppid);
+  const { data, isLoading, error } = result;
+  const failed = Boolean(error);
   const dataToShow: PieData[] = RARE_ACHIEVEMENT_CATEGORIES.map((section) => ({
     id: section.apiKey,
     label: t(section.nameKey),
-    value: counts?.[section.apiKey] ?? 0,
+    value: data.reduce((count, item) => {
+      const [min, max] = section.apiKey.split('-').map(Number);
+      const [start, end] = String(item.name).replace('%', '').split('-').map(Number);
+      return start >= min && end <= max ? count + item.count : count;
+    }, 0),
     color: section.color,
   })).filter((d) => d.value > 0);
 

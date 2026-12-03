@@ -1,6 +1,8 @@
+import { useDataRevision } from '../hooks/useDataRevision';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
+import type { GameCardSummary } from '../components/GameCard';
 import GameCard from '../components/GameCard';
 import { ApiService } from '../services/api.services';
 import { logger } from '../utils/logger';
@@ -10,7 +12,7 @@ interface NearlyCompletedGame {
   remaining: number;
 }
 
-export function NearlyCompletedGames ({ steamId }: Readonly<{ steamId: string }>) {
+export function NearlyCompletedGames ({ steamId, summaries, onGames }: Readonly<{ steamId: string; summaries: ReadonlyMap<number, GameCardSummary>; onGames: (ids: number[]) => void }>) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const resource = `user/${steamId}/games/nearly-completed`;
@@ -20,6 +22,7 @@ export function NearlyCompletedGames ({ steamId }: Readonly<{ steamId: string }>
   const [savingVisibility, setSavingVisibility] = useState(false);
   const [lastHidden, setLastHidden] = useState<{ steamId: string; appid: number }>();
 
+  const dataRevision = useDataRevision();
   useEffect(() => {
     let active = true;
     ApiService.get<NearlyCompletedGame[]>(requestPath)
@@ -32,7 +35,7 @@ export function NearlyCompletedGames ({ steamId }: Readonly<{ steamId: string }>
       });
 
     return () => { active = false; };
-  }, [requestPath, revision]);
+  }, [requestPath, revision, dataRevision]);
 
   const setHidden = async (appid: number, hidden: boolean) => {
     if (savingVisibility) return;
@@ -54,6 +57,9 @@ export function NearlyCompletedGames ({ steamId }: Readonly<{ steamId: string }>
   };
 
   const games = result?.path === requestPath ? result.games : undefined;
+  useEffect(() => {
+    if (games !== undefined) onGames((games ?? []).map(game => game.appid));
+  }, [games, onGames]);
   const undoAppid = lastHidden?.steamId === steamId ? lastHidden.appid : undefined;
   if (games?.length === 0 && undoAppid === undefined) return null;
 
@@ -74,7 +80,7 @@ export function NearlyCompletedGames ({ steamId }: Readonly<{ steamId: string }>
         <div className="game-cards">
           {games.map(({ appid, remaining }) => (
             <div key={appid} className="profile-nearly-completed__game">
-              <GameCard appid={appid} backWindow="main" />
+              <GameCard appid={appid} backWindow="main" summary={summaries.get(appid)} waitForSummary />
               <div className="profile-nearly-completed__actions">
                 <button
                   className="profile-link"

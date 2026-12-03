@@ -1,12 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { I18nextProvider, useTranslation } from 'react-i18next';
 import ArrowBack from '@mui/icons-material/ArrowBack';
 import i18n from 'i18next';
 import { Box, Button, Container, IconButton, Typography } from '@mui/material';
 
-import { useAchievementsPageData } from '../hooks/useAchievementsPageData';
 import AchievementsDisplay from '../features/AchievementsDisplay';
+import { formatStatsMonth, isStatsMonth } from '../utils/statsMonth';
 import '../styles/scss/PageShell.scss';
 
 interface AchievementPageScrollState {
@@ -26,6 +26,7 @@ function getAchievementsStateKey (
 const AchPage: React.FC = () => {
   const navigate = useNavigate();
   const { state } = useLocation();
+  const [searchParams] = useSearchParams();
   const { t, i18n: translation } = useTranslation();
   const { minPercent, maxPercent, date, backWindow, gameAppid } = useParams<{
     minPercent?: string;
@@ -34,9 +35,14 @@ const AchPage: React.FC = () => {
     backWindow?: string;
     gameAppid?: string;
   }>();
+  const requestedDay = searchParams.get('day');
+  const day = isStatsMonth(date) && requestedDay && /^\d{4}-\d{2}-(0[1-9]|[12]\d|3[01])$/.test(requestedDay) &&
+    requestedDay.startsWith(`${date}-`) && new Date(requestedDay).toISOString().startsWith(requestedDay)
+    ? requestedDay : undefined;
+  const locale = translation.language === 'russian' ? 'ru' : 'en';
   const storageKey = useMemo(
-    () => getAchievementsStateKey(minPercent, maxPercent, date, backWindow, gameAppid),
-    [minPercent, maxPercent, date, backWindow, gameAppid]
+    () => getAchievementsStateKey(minPercent, maxPercent, day ?? date, backWindow, gameAppid),
+    [minPercent, maxPercent, date, day, backWindow, gameAppid]
   );
   const savedState = useMemo(() => {
     const value = sessionStorage.getItem(storageKey);
@@ -57,13 +63,9 @@ const AchPage: React.FC = () => {
     Boolean(savedState && savedState.scrollY > 0)
   );
 
-  const { tableOrBox, setTableOrBox, loaded, achCount } = useAchievementsPageData({
-    minPercent,
-    maxPercent,
-    date,
-    gameAppid,
-    unlocked: 1
-  });
+  const [tableOrBox, setTableOrBox] = useState(() => localStorage.getItem('boxView') === 'true');
+  const [loaded, setLoaded] = useState(false);
+  const markRowsReady = React.useCallback(() => setLoaded(true), []);
 
   const handleToggleView = () => {
     const newTableView = !tableOrBox;
@@ -72,6 +74,11 @@ const AchPage: React.FC = () => {
   };
 
   const handleGoBack = () => {
+    if (isStatsMonth(date)) {
+      if (state?.fromStats && globalThis.history.length > 1) navigate(-1);
+      else navigate(`/Stats/undefined?month=${date}`, { replace: true });
+      return;
+    }
     if (backWindow === 'Stats' && !state?.fromStats) {
       navigate(`/Stats/${gameAppid ?? 'undefined'}`);
       return;
@@ -134,7 +141,6 @@ const AchPage: React.FC = () => {
   // be forwarded to the API as a filter value.
   const resolvedMinPercent = Number(minPercent);
   const resolvedMaxPercent = Number(maxPercent);
-  const summaryCount = achCount.toLocaleString(translation.language === 'russian' ? 'ru' : 'en');
   const rarityRange = backWindow === 'Stats' && (resolvedMinPercent > 0 || resolvedMaxPercent < 100)
     ? ` · ${resolvedMinPercent}–${resolvedMaxPercent}%`
     : '';
@@ -149,7 +155,12 @@ const AchPage: React.FC = () => {
           <div>
             <Typography component="h1" variant="h4" className="page-shell__title">{t('Ach')}</Typography>
             <p className="page-shell__subtitle">
-              {t(date === 'undated' ? 'achievementUndatedSubtitle' : resolvedGameAppid ? 'AchievementGameSubtitle' : 'AchievementLibrarySubtitle')}
+              {day && t('monthlyDayAchievementsSubtitle', {
+                day: new Date(day).toLocaleDateString(locale, { dateStyle: 'long', timeZone: 'UTC' })
+              })}
+              {!day && (isStatsMonth(date)
+                ? t('monthlyAchievementsSubtitle', { month: formatStatsMonth(date, locale) })
+                : t(date === 'undated' ? 'achievementUndatedSubtitle' : resolvedGameAppid ? 'AchievementGameSubtitle' : 'AchievementLibrarySubtitle'))}
             </p>
           </div>
           <Box className="page-shell__actions">
@@ -159,18 +170,18 @@ const AchPage: React.FC = () => {
           </Box>
         </Box>
         <Box>
-          {loaded ? (
             <AchievementsDisplay
               tableOrBox={tableOrBox}
               minPercent={Number.isFinite(resolvedMinPercent) ? resolvedMinPercent : 0}
               maxPercent={Number.isFinite(resolvedMaxPercent) ? resolvedMaxPercent : 100}
               date={date === 'undefined' ? undefined : date}
+              day={day}
               appid={resolvedGameAppid}
               unlocked={1}
               all={!resolvedGameAppid}
-              summary={`${summaryCount} ${t('Ach').toLocaleLowerCase()}${rarityRange}`}
+              onRowsReady={markRowsReady}
+              renderSummary={count => `${count.toLocaleString(locale)} ${t('Ach').toLocaleLowerCase()}${rarityRange}`}
             />
-          ) : <p className="achievement-feedback" role="status">{t('loading')}</p>}
         </Box>
       </Container>
     </I18nextProvider>

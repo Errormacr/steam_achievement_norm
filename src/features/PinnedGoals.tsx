@@ -1,7 +1,9 @@
+import { useDataRevision } from '../hooks/useDataRevision';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { GoalButton } from '../components/GoalButton';
+import type { GameCardSummary } from '../components/GameCard';
 import GameCard from '../components/GameCard';
 import AchievementImage from '../components/AchievementImage';
 import { ApiService } from '../services/api.services';
@@ -38,21 +40,25 @@ function PinnedAchievements ({ count, children }: Readonly<React.PropsWithChildr
   );
 }
 
-export function PinnedGoals ({ steamId }: Readonly<{ steamId: string }>) {
+export function PinnedGoals ({ steamId, summaries, onGames }: Readonly<{ steamId: string; summaries: ReadonlyMap<number, GameCardSummary>; onGames: (ids: number[]) => void }>) {
   const { t, i18n } = useTranslation();
   const [version, setVersion] = useState(0);
   const path = `user/${steamId}/goals?${new URLSearchParams({ language: i18n.language })}`;
   const [result, setResult] = useState<{ path: string; goals: Goal[] | null }>();
 
+  const dataRevision = useDataRevision();
   useEffect(() => {
     let active = true;
     ApiService.get<Goal[]>(path)
       .then(goals => { if (active) setResult({ path, goals }); })
       .catch(() => { if (active) setResult({ path, goals: null }); });
     return () => { active = false; };
-  }, [path, version]);
+  }, [path, version, dataRevision]);
 
   const goals = result?.path === path ? result.goals : undefined;
+  useEffect(() => {
+    if (goals !== undefined) onGames((goals ?? []).map(game => game.appid));
+  }, [goals, onGames]);
   if (goals?.length === 0) return null;
 
   const games = new Map<number, Goal[]>();
@@ -106,7 +112,7 @@ export function PinnedGoals ({ steamId }: Readonly<{ steamId: string }>) {
                 const achievementGoals = group.filter(goal => goal.achievementName);
                 return (
                   <li key={appid} aria-label={gameName}>
-                    <GameCard appid={appid} backWindow="main" footer={(
+                    <GameCard appid={appid} backWindow="main" summary={summaries.get(appid)} waitForSummary footer={(
                       <div className="profile-goals__card-footer">
                         {gameGoal && <ul className="profile-goals__items">{renderGoal(gameGoal, gamePath)}</ul>}
                         {achievementGoals.length > 0 && (
