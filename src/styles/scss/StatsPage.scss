@@ -1,4 +1,5 @@
 .stats-page.page-shell {
+  box-sizing: border-box;
   width: 100%;
   max-width: 1280px;
   padding: clamp(24px, 3vw, 38px) var(--ui-gutter) 36px;
@@ -77,4 +78,169 @@
 .stats-page--library.page-shell .stats-page__header {
   flex-direction: row;
   align-items: center;
+}
+
+.stats-page__tabs {
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--ui-line);
+
+  .MuiTab-root { color: var(--ui-muted); }
+  .MuiTab-root.Mui-selected { color: var(--ui-accent); }
+  .MuiTabs-indicator { background-color: var(--ui-accent); }
+}
+
+html:has(.stats-page, .monthly-summary) {
+  scrollbar-gutter: stable;
+}
+
+.monthly-summary {
+  h2, h3, p { margin: 0; }
+  h2 { font-size: clamp(24px, 3vw, 34px); }
+  h3 { font-size: 1.125rem; }
+  p, small { color: var(--ui-muted); }
+  a { color: var(--ui-accent); }
+  a:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
+}
+
+.monthly-summary__header,
+.monthly-summary__picker,
+.monthly-summary__hero,
+.monthly-summary__section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.monthly-summary__picker {
+  flex-shrink: 0;
+
+  .MuiIconButton-root {
+    color: var(--ui-fg);
+    background: var(--ui-raised);
+    border-radius: 8px;
+    border: 1px solid var(--ui-line);
+  }
+
+  .Mui-disabled { opacity: .45; }
+}
+
+.monthly-summary__hero {
+  flex-wrap: wrap;
+  align-items: flex-end;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--ui-line);
+  margin-bottom: 16px;
+}
+
+.monthly-summary .monthly-summary__total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 6px;
+  color: var(--ui-fg);
+  font-size: 1.125rem;
+
+  strong { font-size: clamp(42px, 7vw, 66px); line-height: 1; }
+}
+
+.monthly-summary__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 14px;
+
+  @media (max-width: 680px) { grid-template-columns: 1fr; }
+}
+
+.monthly-summary__card {
+  min-width: 0;
+  padding: clamp(12px, 2vw, 22px);
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line);
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+}
+
+.monthly-summary > p[role="status"]:has(+ div:not(:empty)),
+.monthly-summary__single { margin-bottom: 14px; }
+
+.monthly-summary__single {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  .achievement-hover { flex: 0 0 48px; }
+  img, svg { display: block; width: 48px; height: 48px; object-fit: contain; }
+}
+
+.monthly-summary__calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  margin-block: 10px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+
+  > time, a {
+    display: grid;
+    place-content: center;
+    min-height: 35px;
+    border-radius: 5px;
+  }
+
+  > time, small { color: var(--ui-muted); font-size: .75rem; }
+  a { background: var(--ui-raised); color: var(--ui-fg); text-decoration: none; }
+  a:hover, a:focus-visible { outline: 1px solid var(--ui-accent); outline-offset: -1px; }
+  .peak { background: var(--ui-accent); color: var(--ui-surface); line-height: 1.1; }
+  .peak small { color: inherit; font-size: .6875rem; }
+}
+
+.monthly-summary__games {
+  --cover-width: clamp(42px, 7vw, 66px);
+  list-style: none;
+  padding: 0;
+  margin: 0;
+
+  li { padding: 12px 0; }
+  li + li { border-top: 1px solid var(--ui-line); }
+  li:last-child { padding-bottom: 0; }
+}
+
+.monthly-summary__game-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content minmax(2ch, max-content);
+  align-items: center;
+  column-gap: 8px;
+
+  > span { grid-column: 3; text-align: end; font-variant-numeric: tabular-nums; }
+}
+
+.monthly-summary .monthly-summary__game-link {
+  display: grid;
+  grid-template-columns: var(--cover-width) minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  color: var(--ui-fg);
+  text-decoration: none;
+
+  &:hover strong { text-decoration: underline; }
+  img, svg { display: block; width: 100%; aspect-ratio: 616 / 353; object-fit: contain; border-radius: 4px; }
+}
+
+.monthly-summary .monthly-summary__game-note {
+  margin: 5px 0 0 calc(var(--cover-width) + 8px);
+  font-size: .875rem;
+}
+
+.monthly-summary__rare-icon {
+
+  .achievement-hover {
+    width: 48px;
+    height: 48px;
+    --achievement-hover-radius: 4px;
+  }
+
+  img, svg { box-sizing: border-box; display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 4px; }
 }

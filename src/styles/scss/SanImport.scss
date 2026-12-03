@@ -1,0 +1,27 @@
+.san-import .MuiDialog-paper {
+  background: var(--ui-surface);
+  color: var(--ui-fg);
+  border: 1px solid var(--ui-line);
+}
+
+.san-import .MuiDialogContent-root {
+  display: grid;
+  gap: 12px;
+
+  p { margin: 0; overflow-wrap: anywhere; }
+}
+
+.san-import__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.san-import__preview {
+  display: block;
+  max-inline-size: 100%;
+  max-block-size: 28vh;
+  margin-inline: auto;
+  border-radius: 8px;
+  object-fit: contain;
+}

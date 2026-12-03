@@ -14,11 +14,13 @@ interface GoalButtonProps {
   achievementName?: string;
   onChange?: () => void;
   edit?: boolean;
+  pinLabel?: string;
+  onOpenChange?: (open: boolean) => void;
 }
 
 const emptyDraft: GoalDraft = { note: '', guideUrl: '' };
 
-export function GoalButton ({ appid, achievementName, onChange, edit }: Readonly<GoalButtonProps>) {
+export function GoalButton ({ appid, achievementName, onChange, edit, pinLabel, onOpenChange }: Readonly<GoalButtonProps>) {
   const { t } = useTranslation();
   const steamId = localStorage.getItem('steamId');
   const path = `user/${steamId}/goals/${appid}${achievementName ? `?${new URLSearchParams({ achievement: achievementName })}` : ''}`;
@@ -27,6 +29,10 @@ export function GoalButton ({ appid, achievementName, onChange, edit }: Readonly
   const [saved, setSaved] = useState(false);
   const [failed, setFailed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const changeOpen = (next: boolean) => {
+    setOpen(next);
+    onOpenChange?.(next);
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -49,7 +55,7 @@ export function GoalButton ({ appid, achievementName, onChange, edit }: Readonly
       if (remove) await ApiService.delete(path);
       else await ApiService.put(path, draft);
       setSaved(!remove);
-      setOpen(false);
+      changeOpen(false);
       onChange?.();
     } catch {
       setFailed(true);
@@ -60,16 +66,16 @@ export function GoalButton ({ appid, achievementName, onChange, edit }: Readonly
 
   if (!steamId) return null;
 
-  const label = t(edit || saved ? 'goalEdit' : achievementName ? 'goalPinAchievement' : 'goalPinGame');
+  const label = edit || saved ? t('goalEdit') : pinLabel ?? t(achievementName ? 'goalPinAchievement' : 'goalPinGame');
   return (
     <>
       <Button className="achievement-goal-button" size="small" startIcon={<PushPinOutlined />} onClick={() => {
         setDraft(undefined);
         setFailed(false);
-        setOpen(true);
+        changeOpen(true);
       }}>{label}</Button>
       {open && (
-        <Dialog open onClose={() => { if (!submitting) setOpen(false); }} fullWidth maxWidth="xs">
+        <Dialog open onClose={() => { if (!submitting) changeOpen(false); }} fullWidth maxWidth="xs">
           <form onSubmit={event => { event.preventDefault(); void submit(false); }}>
             <DialogTitle>{label}</DialogTitle>
             <DialogContent>
@@ -88,7 +94,7 @@ export function GoalButton ({ appid, achievementName, onChange, edit }: Readonly
             </DialogContent>
             <DialogActions>
               {saved && draft && <Button color="error" disabled={submitting} onClick={() => void submit(true)}>{t('goalRemove')}</Button>}
-              <Button disabled={submitting} onClick={() => setOpen(false)}>{t('goalCancel')}</Button>
+              <Button disabled={submitting} onClick={() => changeOpen(false)}>{t('goalCancel')}</Button>
               <Button type="submit" variant="contained" disabled={!draft || submitting}>{t('goalSave')}</Button>
             </DialogActions>
           </form>

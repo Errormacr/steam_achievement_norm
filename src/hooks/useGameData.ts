@@ -1,3 +1,4 @@
+import { useDataRevision } from './useDataRevision';
 import { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
@@ -58,15 +59,19 @@ export function useGameData (steamId: string | null, appid: string, language: st
         `steam-api/all-user-ach-data/${steamId}/game/${appid}?lang=${language}`
       );
       ApiService.invalidateAccount(steamId);
+      if (response?.reward?.achievements.length) {
+        showRewards?.([response.reward], response.accountProgress);
+      }
+
       if (signal.aborted) return;
 
       setAchievementRevision(revision => revision + 1);
-      if (response?.reward?.achievements.length) {
-        showRewards?.([response.reward], response.accountProgress);
-      } else if (response && response.unlockedCount !== undefined) {
-        toast.success(`${t('GameUpdateSuccess')}\n${t('Gained')} ${response.unlockedCount - game.gained}`);
-      } else {
-        toast.warn(t('noGames'));
+      if (!response?.reward?.achievements.length) {
+        if (response && response.unlockedCount !== undefined) {
+          toast.success(`${t('GameUpdateSuccess')}\n${t('Gained')} ${response.unlockedCount - game.gained}`);
+        } else {
+          toast.warn(t('noGames'));
+        }
       }
 
       const refreshed = await readGame(steamId, appid, language, signal);
@@ -82,20 +87,23 @@ export function useGameData (steamId: string | null, appid: string, language: st
     }
   }, [appid, game, language, showRewards, steamId, t]);
 
+  const dataRevision = useDataRevision();
   useEffect(() => {
-    const signal = pageRequest.current?.signal;
-    if (!steamId || !appid || !signal) {
+    if (!steamId || !appid) {
       setLoaded(true);
       return;
     }
 
+    const controller = new AbortController();
+    const { signal } = controller;
     void readGame(steamId, appid, language, signal)
       .then(data => { if (!signal.aborted) setGame(data); })
       .catch(error => {
         if (!signal.aborted) globalThis.alert(error instanceof Error ? error.message : String(error));
       })
       .finally(() => { if (!signal.aborted) setLoaded(true); });
-  }, [steamId, appid, language]);
+    return () => controller.abort();
+  }, [steamId, appid, language, dataRevision]);
 
   return { game, loaded, fetchUpdatedGameData, achievementRevision, isUpdating };
 }

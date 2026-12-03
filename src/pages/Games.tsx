@@ -6,6 +6,7 @@ import i18n from 'i18next';
 import { Box, Button, Container, IconButton, Typography } from '@mui/material';
 
 import AddGame from '../features/AddGame';
+import { CompletedShelf } from '../features/CompletedShelf';
 import { useGamesData } from '../hooks/useGamesData';
 import { useInfiniteScroll } from '../hooks/useInfiniteScroll';
 import { GameFilterBar } from '../features/GameFilterBar';
@@ -71,6 +72,66 @@ function GamesPage ({ storageKey, completionBucket, chartContext }: Readonly<{
   const navigate = useNavigate();
   const { state } = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
+  const showShelf = !chartContext && searchParams.get('view') === 'completed';
+  const steamId = localStorage.getItem('steamId');
+  const { t } = useTranslation();
+  function handleGoBack () {
+    if (chartContext && state?.fromStats) navigate(-1);
+    else navigate(chartContext ? '/Stats/undefined' : '/');
+  }
+
+  return (
+    <I18nextProvider i18n={i18n}>
+      <Container maxWidth={false} className="page-shell games-page">
+        <Box className="page-shell__header games-page__header">
+          <div className="games-page__intro">
+            <Typography variant="h4" component="h1" className="page-shell__title games-page__title">
+              {t('Games')}
+            </Typography>
+            <p>{t('GamesLibrarySubtitle')}</p>
+          </div>
+          <Box className="page-shell__actions games-page__actions">
+            <IconButton className="games-page__back" onClick={handleGoBack} id="return" aria-label={t('Back')}>
+              <FaArrowLeft />
+            </IconButton>
+            <AddGame />
+          </Box>
+        </Box>
+
+        {!chartContext && (
+          <div className="games-page__views" role="group" aria-label={t('Games')}>
+            <Button variant={showShelf ? 'outlined' : 'contained'} aria-pressed={!showShelf}
+              onClick={() => setSearchParams(previous => {
+                const next = new URLSearchParams(previous);
+                next.delete('view');
+                return next;
+              })}>{t('completedShelfAllGames')}</Button>
+            <Button variant={showShelf ? 'contained' : 'outlined'} aria-pressed={showShelf}
+              onClick={() => setSearchParams(previous => {
+                const next = new URLSearchParams(previous);
+                next.set('view', 'completed');
+                return next;
+              })}>{t('completedShelfTitle')}</Button>
+          </div>
+        )}
+        {showShelf ? (
+          <CompletedShelf key={steamId} steamId={steamId} />
+        ) : (
+          <LibraryGames storageKey={storageKey} completionBucket={completionBucket}
+            onBack={handleGoBack} />
+        )}
+      </Container>
+    </I18nextProvider>
+  );
+}
+
+function LibraryGames ({ storageKey, completionBucket, onBack }: Readonly<{
+  storageKey: string;
+  completionBucket?: string;
+  onBack: () => void;
+}>) {
+  const { state } = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { t, i18n: translations } = useTranslation();
   const savedState = useMemo(() => readSavedState(storageKey), [storageKey]);
   const restoreScrollRef = useRef(savedState?.scrollY ?? 0);
@@ -112,18 +173,20 @@ function GamesPage ({ storageKey, completionBucket, chartContext }: Readonly<{
   const infiniteScrollRef = useInfiniteScroll(loadMore, hasMore, isLoading);
 
   useEffect(() => {
-    if (chartContext && !savedState) window.scrollTo(0, 0);
-  }, [chartContext, savedState]);
+    if (!savedState?.scrollY) window.scrollTo(0, 0);
+  }, [savedState]);
 
   useEffect(() => {
+    if (shouldRestoreScroll) return;
     saveState(storageKey, {
       filters,
       page,
       scrollY: window.scrollY
     });
-  }, [filters, page, storageKey]);
+  }, [filters, page, storageKey, shouldRestoreScroll]);
 
   useEffect(() => {
+    if (shouldRestoreScroll) return;
     const handleScroll = () => {
       saveState(storageKey, {
         filters,
@@ -137,7 +200,7 @@ function GamesPage ({ storageKey, completionBucket, chartContext }: Readonly<{
     return () => {
       window.removeEventListener('scroll', handleScroll);
     };
-  }, [filters, page, storageKey]);
+  }, [filters, page, storageKey, shouldRestoreScroll]);
 
   useEffect(() => {
     if (!shouldRestoreScroll || isLoading || games.length === 0) {
@@ -164,71 +227,49 @@ function GamesPage ({ storageKey, completionBucket, chartContext }: Readonly<{
     };
   }, [games.length, isLoading, shouldRestoreScroll]);
 
-  function handleGoBack () {
-    if (chartContext && state?.fromStats) navigate(-1);
-    else navigate(chartContext ? '/Stats/undefined' : '/');
-  }
-
   return (
-    <I18nextProvider i18n={i18n}>
-      <Container maxWidth={false} className="page-shell games-page">
-        <Box className="page-shell__header games-page__header">
-          <div className="games-page__intro">
-            <Typography variant="h4" component="h1" className="page-shell__title games-page__title">
-              {t('Games')}
-            </Typography>
-            <p>{t('GamesLibrarySubtitle')}</p>
-          </div>
-          <Box className="page-shell__actions games-page__actions">
-            <IconButton className="games-page__back" onClick={handleGoBack} id="return" aria-label={t('Back')}>
-              <FaArrowLeft />
-            </IconButton>
-            <AddGame />
-          </Box>
-        </Box>
+    <>
+      <div className="games-page__filters">
+        <GameFilterBar filters={filters} onFilterChange={handleFilterChange} />
+        {completionBucket && (
+          <Button variant="outlined" aria-label={t('GamesResetCompletionRange', { range: formatCompletionBucket(completionBucket) })}
+            onClick={() => handleFilterChange(filters, true)}>
+            {t('statsCompletionFilter', { range: formatCompletionBucket(completionBucket) })} ×
+          </Button>
+        )}
+      </div>
 
-        <div className="games-page__filters">
-          <GameFilterBar filters={filters} onFilterChange={handleFilterChange} />
-          {completionBucket && (
-            <Button variant="outlined" aria-label={t('GamesResetCompletionRange', { range: formatCompletionBucket(completionBucket) })}
-              onClick={() => handleFilterChange(filters, true)}>
-              {t('statsCompletionFilter', { range: formatCompletionBucket(completionBucket) })} ×
+      {games.length > 0 && (
+        <p className="games-page__count">
+          {t('GamesResultCount', { count, formattedCount: count.toLocaleString(translations.language === 'russian' ? 'ru' : 'en') })}
+        </p>
+      )}
+      <GameList
+        games={games}
+        lastElementRef={infiniteScrollRef}
+        onGameOpen={() => saveState(storageKey, { filters, page, scrollY: window.scrollY })}
+      />
+
+      {isLoading && (
+        <Box className="games-page__feedback" role="status">{t('GamesLoading')}</Box>
+      )}
+      {hasError && (
+        <Box className="games-page__feedback">
+          <Typography role="alert">{t('GamesLoadError')}</Typography>
+          <Button variant="outlined" onClick={retry}>{t('GamesRetry')}</Button>
+        </Box>
+      )}
+      {!isLoading && !hasError && games.length === 0 && (
+        <Box className="games-page__feedback">
+          <Typography role="status">{t(hasAccount ? emptyMessage : 'GamesAccountRequired')}</Typography>
+          {!hasAccount && <Button variant="outlined" onClick={onBack}>{t('Profile')}</Button>}
+          {hasAccount && hasFilters && (
+            <Button variant="outlined" onClick={() => handleFilterChange(DEFAULT_FILTERS, true)}>
+              {t('GamesResetFilters')}
             </Button>
           )}
-        </div>
-
-        {games.length > 0 && (
-          <p className="games-page__count">
-            {t('GamesResultCount', { count, formattedCount: count.toLocaleString(translations.language === 'russian' ? 'ru' : 'en') })}
-          </p>
-        )}
-        <GameList
-          games={games}
-          lastElementRef={infiniteScrollRef}
-          onGameOpen={() => saveState(storageKey, { filters, page, scrollY: window.scrollY })}
-        />
-
-        {isLoading && (
-          <Box className="games-page__feedback" role="status">{t('GamesLoading')}</Box>
-        )}
-        {hasError && (
-          <Box className="games-page__feedback">
-            <Typography role="alert">{t('GamesLoadError')}</Typography>
-            <Button variant="outlined" onClick={retry}>{t('GamesRetry')}</Button>
-          </Box>
-        )}
-        {!isLoading && !hasError && games.length === 0 && (
-          <Box className="games-page__feedback">
-            <Typography role="status">{t(hasAccount ? emptyMessage : 'GamesAccountRequired')}</Typography>
-            {!hasAccount && <Button variant="outlined" onClick={handleGoBack}>{t('Profile')}</Button>}
-            {hasAccount && hasFilters && (
-              <Button variant="outlined" onClick={() => handleFilterChange(DEFAULT_FILTERS, true)}>
-                {t('GamesResetFilters')}
-              </Button>
-            )}
-          </Box>
-        )}
-      </Container>
-    </I18nextProvider>
+        </Box>
+      )}
+    </>
   );
 }

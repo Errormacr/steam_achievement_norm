@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@mui/material';
 import AppDialog from '../components/AppDialog';
+import { SanImport } from './SanImport';
 type ModalProps = {
   isOpen: boolean;
   onClose: () => void;
@@ -9,9 +10,14 @@ type ModalProps = {
 
 const SettingsWin: React.FC<ModalProps> = ({ isOpen, onClose }) => {
   const { i18n, t } = useTranslation();
+  const [showImport, setShowImport] = useState(false);
+  const steamId = localStorage.getItem('steamId');
   const changeLanguage = (language: string) => {
     i18n.changeLanguage(language);
   };
+  if (isOpen && showImport && steamId) {
+    return <SanImport key={steamId} steamId={steamId} onClose={() => setShowImport(false)} />;
+  }
   return (
     <AppDialog
       open={isOpen}
@@ -30,6 +36,7 @@ const SettingsWin: React.FC<ModalProps> = ({ isOpen, onClose }) => {
           <option value="russian">{t('Russian')}</option>
         </select>
       </label>
+      {steamId && <Button onClick={() => setShowImport(true)}>{t('sanImportTitle')}</Button>}
     </AppDialog>
   );
 };

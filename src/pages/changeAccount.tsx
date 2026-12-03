@@ -11,6 +11,7 @@ import { ApiService } from '../services/api.services';
 import { User, ApiResponse } from '../types';
 import { logger } from '../utils/logger';
 import { clearPendingInitialImport, markInitialImportPending } from '../utils/initialAccountImport';
+import { clearLatestReward } from '../utils/latestAchievementReward';
 import {
   clearActiveSteamAccount,
   getSteamIdValidationErrorKey,
@@ -136,6 +137,7 @@ export default function ChangeAccount ({ updatePage, triggerLabel }: Readonly<{
     setAccountsError('');
     try {
       await ApiService.delete<ApiResponse>(`user/${userId}`);
+      clearLatestReward(userId);
       clearPendingInitialImport(userId);
       ApiService.invalidateAccount(userId);
       setAccounts((prev) => prev.filter((acc) => acc.steamID !== userId));

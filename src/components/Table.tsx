@@ -9,11 +9,12 @@ interface TableProps {
   all: boolean;
   selectedSort: string | null;
   descending: boolean;
+  timeZone?: string;
   onSort: (value: string) => void;
   lastElementRef: (node: HTMLTableRowElement | null) => void;
 }
 
-const Table: React.FC<TableProps> = ({ achievements, all, selectedSort, descending, onSort, lastElementRef }) => {
+const Table: React.FC<TableProps> = ({ achievements, all, selectedSort, descending, onSort, lastElementRef, timeZone }) => {
   const { t } = useTranslation();
   const sortOptions = [
     { value: 'displayName', label: t('achievementTableTitle') },
@@ -56,6 +57,7 @@ const Table: React.FC<TableProps> = ({ achievements, all, selectedSort, descendi
               showGame={all}
               isLast={index === achievements.length - 1}
               lastElementRef={lastElementRef}
+              timeZone={timeZone}
             />
           ))}
         </tbody>

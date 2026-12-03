@@ -1,3 +1,4 @@
+import { useDataRevision } from './useDataRevision';
 import { useEffect, useState } from 'react';
 import { LineSeries } from '@nivo/line';
 import { ApiService } from '../services/api.services';
@@ -24,6 +25,7 @@ const displayName = (appid: number, name?: string) => name?.trim() || `AppID: ${
 export function useGameProgressHistory (steamId: string | null) {
   const [result, setResult] = useState<{ steamId: string; history: GameProgressHistory[] | null }>();
 
+  const dataRevision = useDataRevision();
   useEffect(() => {
     if (!steamId) return;
     let active = true;
@@ -36,7 +38,7 @@ export function useGameProgressHistory (steamId: string | null) {
         if (active) setResult({ steamId, history: null });
       });
     return () => { active = false; };
-  }, [steamId]);
+  }, [steamId, dataRevision]);
 
   const history = result?.steamId === steamId ? result?.history : undefined;
   return { history, isLoading: Boolean(steamId && history === undefined), failed: history === null };
@@ -68,6 +70,7 @@ export function useGamesPercentsByTime (steamId: string | null, startDate: strin
     : undefined;
   const [result, setResult] = useState<{ steamId: string; path: string; data: GameProgressSeries[]; error?: Error }>();
 
+  const dataRevision = useDataRevision();
   useEffect(() => {
     if (!steamId || !path) return;
     let active = true;
@@ -82,7 +85,7 @@ export function useGamesPercentsByTime (steamId: string | null, startDate: strin
     });
 
     return () => { active = false; };
-  }, [steamId, path]);
+  }, [steamId, path, dataRevision]);
 
   const previous = path && result?.steamId === steamId ? result : undefined;
   return {

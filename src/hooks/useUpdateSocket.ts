@@ -150,7 +150,9 @@ export function useUpdateSocket (rerender: () => void, showRewards: ShowAchievem
     const handleUpdateGame = (data: JobEvent<UpdateGameEvent>) => {
       const job = activeJob.current;
       if (!job || data.jobId !== job.id) return;
-      if (!job.initialImport && data.reward?.achievements.length) {
+      // The server already excludes the first snapshot of each game.
+      // A resumed import can also include new unlocks for games synced earlier.
+      if (data.reward?.achievements.length) {
         job.rewards.set(data.reward.appid, data.reward);
       }
       setFinishedGameCount((prev) => prev + 1);

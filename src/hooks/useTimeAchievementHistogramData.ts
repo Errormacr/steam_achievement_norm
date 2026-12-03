@@ -1,3 +1,4 @@
+import { useDataRevision } from './useDataRevision';
 import { useEffect, useState } from 'react';
 import { ApiService } from '../services/api.services';
 import { HistogramValue } from '../types/sharedProps';
@@ -8,11 +9,10 @@ export const useTimeAchievementHistogramData = (gameAppid?: number) => {
   const [data, setData] = useState<HistogramValue[]>([]);
   const [undatedCount, setUndatedCount] = useState(0);
 
+  const dataRevision = useDataRevision();
   useEffect(() => {
     let isMounted = true;
     const steamId = localStorage.getItem('steamId');
-    setData([]);
-    setUndatedCount(0);
     if (!steamId) return;
 
     const gameUrl = gameAppid ? `?appid=${gameAppid}` : '';
@@ -25,13 +25,12 @@ export const useTimeAchievementHistogramData = (gameAppid?: number) => {
       })
       .catch(error => {
         logger.error('Failed to fetch time achievement data', error);
-        if (isMounted) setData([]); // Reset data on error
       });
 
     return () => {
       isMounted = false;
     };
-  }, [gameAppid]);
+  }, [gameAppid, dataRevision]);
 
   return { data, undatedCount };
 };

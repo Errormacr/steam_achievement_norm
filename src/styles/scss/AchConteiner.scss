@@ -21,10 +21,16 @@
       justify-content: space-between;
       padding-inline: 12px;
       text-align: start;
+
+      span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
     }
 
     .arrows-container {
-      width: 42px;
+      flex: 0 0 42px;
       padding-inline: 0;
 
       svg { font-size: 18px; }
@@ -35,7 +41,7 @@
 
 .achievement-filters__search {
   position: relative;
-  flex: 0 1 312px;
+  flex: 1 1 240px;
   min-width: min(100%, 220px);
 
   > svg {
@@ -59,15 +65,24 @@
   width: min(170px, 100%);
 
   .dropdown-button { width: 100%; }
-  .dropdown-button span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
 }
 
 .achievement-filters__rarity { width: min(135px, 100%); }
-.achievement-filters__sort { width: min(157px, 100%); }
+.achievement-filters__sort {
+  display: flex;
+  gap: 8px;
+  width: min(240px, 100%);
+
+  .dropdown-container { flex: 1; }
+}
+
+.achievement-filters__sort .dropdown-list,
+.achievement-filters__rarity .dropdown-list {
+  inset-inline: 0;
+  min-width: 0;
+  max-width: none;
+  overflow-wrap: anywhere;
+}
 
 .achievement-filters__game-popover.MuiPaper-root {
   margin-top: 6px;
@@ -151,83 +166,70 @@
 
 .AchCont {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 64px), 64px));
+  gap: 8px;
+}
 
-  .achievement-item {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    min-width: 0;
-    min-height: 160px;
-    padding: 16px 20px 9px;
-    overflow-wrap: anywhere;
-    color: var(--ui-fg);
-    background: var(--ui-surface);
-    border: 1px solid var(--ui-line);
-    border-radius: 12px;
-  }
+.achievement-mosaic__tile {
+  --achievement-hover-radius: 6px;
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: var(--ui-surface);
+  color: var(--ui-fg);
+  cursor: pointer;
 
-  .achievement-item__header {
-    display: grid;
-    grid-template-columns: 40px minmax(0, 1fr) auto;
-    gap: 10px;
-    align-items: center;
-  }
-
-  .achievement-item__header img,
-  .achievement-item__header svg {
+  > span, img, svg {
     display: block;
-    width: 40px;
-    height: 40px;
-    border-radius: 8px;
-    border: 0;
-    box-shadow: none;
+    inline-size: 100%;
+    block-size: 100%;
+    border-radius: inherit;
     object-fit: cover;
   }
 
-  .achievement-item__name h2 {
-    margin: 0;
-    font-size: 0.9375rem;
-    font-weight: 600;
-    line-height: 1.2;
-  }
-
-  .achievement-item__name span,
-  .achievement-item__description,
-  .achievement-item__date {
-    color: var(--ui-muted);
-    font-size: 0.8125rem;
-    line-height: 1.25;
-  }
-
-  .achievement-item__percent {
-    color: var(--achievement-percent-color);
-    font-size: 0.875rem;
-    font-weight: 500;
-  }
-
-  .achievement-item__description {
-    min-height: 2.5em;
-    margin: 2px 0 0;
-  }
-
-  .achievement-item__date {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 4px 12px;
-    margin: auto 0 0;
-  }
-
-  .achievement-item__date dd {
-    margin: 0;
-    color: var(--ui-fg);
+  &[aria-expanded='true']:not(:hover, :focus-visible) {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
   }
 }
 
+.achievement-mosaic__popper {
+  z-index: 1200;
+}
+
+.achievement-mosaic__card {
+  box-sizing: border-box;
+  width: min(280px, calc(100vw - 16px));
+  padding: 12px;
+  border: 1px solid var(--ui-line);
+  border-radius: 8px;
+  background: var(--ui-surface);
+  color: var(--ui-fg);
+  box-shadow: 0 6px 16px #0003;
+  overflow-wrap: anywhere;
+  max-height: min(420px, calc(100vh - 16px));
+  overflow: auto;
+  font-size: 0.875rem;
+
+  strong, small { display: block; }
+  p { margin: 4px 0 8px; }
+  small, .achievement-mosaic__meta { color: var(--ui-muted); }
+}
+
+.achievement-mosaic__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin-top: 6px;
+}
 @media (prefers-reduced-motion: no-preference) {
-  .AchCont .new-achievement { animation: achievement-appear 160ms ease-out both; }
+  .AchCont .new-achievement:not(:hover, :focus-visible),
+  .achievement-mosaic__card {
+    animation: achievement-appear 160ms ease-out both;
+  }
 }
 
 @keyframes achievement-appear {

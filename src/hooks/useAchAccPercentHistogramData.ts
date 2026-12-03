@@ -1,3 +1,4 @@
+import { useDataRevision } from './useDataRevision';
 import { useState, useEffect } from 'react';
 import { ApiService } from '../services/api.services';
 import { TimeAveragePercent } from '../types';
@@ -11,6 +12,7 @@ export function useAchAccPercentHistogramData() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
 
+  const dataRevision = useDataRevision();
   useEffect(() => {
     const steamId = localStorage.getItem('steamId');
     if (!steamId) {
@@ -18,24 +20,27 @@ export function useAchAccPercentHistogramData() {
       return;
     }
 
-    setIsLoading(true);
+    let active = true;
     setError(null);
 
     ApiService.get<TimeAveragePercent>(`user/${steamId}/avg-percent-by-time/`)
       .then((response) => {
+        if (!active) return;
         setData(Object.entries(response.percents).map(([key, item]) => ({ count: +item.toFixed(2), name: key })));
         setUndatedCount(response.undatedCount);
         setCurrentPercent(response.currentPercent);
       })
       .catch((err) => {
+        if (!active) return;
         logger.error('Failed to fetch average percent by time', err);
         setError(err);
         setData([]);
       })
       .finally(() => {
-        setIsLoading(false);
+        if (active) setIsLoading(false);
       });
-  }, []);
+    return () => { active = false; };
+  }, [dataRevision]);
 
   return { data, undatedCount, currentPercent, isLoading, error };
 }

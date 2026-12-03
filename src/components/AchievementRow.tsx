@@ -5,22 +5,24 @@ import { getAchievementDate } from '../utils/achievementDate';
 import { getAchievementRarity } from '../utils/achievementRarity';
 import AchievementImage from './AchievementImage';
 import { GoalButton } from './GoalButton';
+import { AchievementDetailsButton } from './AchievementDetailsButton';
 
 interface AchievementRowProps {
   achievement: AchievmentsFromView;
   showGame: boolean;
   isLast: boolean;
+  timeZone?: string;
   lastElementRef: (node: HTMLTableRowElement | null) => void;
 }
 
-export const AchievementRow: React.FC<AchievementRowProps> = ({ achievement, showGame, isLast, lastElementRef }) => {
+export const AchievementRow: React.FC<AchievementRowProps> = ({ achievement, showGame, isLast, lastElementRef, timeZone }) => {
   const { t, i18n } = useTranslation();
-  const date = getAchievementDate(achievement.unlocked, achievement.unlockedDate, i18n.language);
+  const date = getAchievementDate(achievement.unlocked, achievement.unlockedDate, i18n.language, timeZone);
   const gameName = showGame ? achievement.game?.gamename : undefined;
   const percent = achievement.percent.toLocaleString(i18n.language === 'russian' ? 'ru' : 'en', { maximumFractionDigits: 2 });
 
   return (
-    <tr ref={isLast ? lastElementRef : undefined}>
+    <tr ref={isLast ? lastElementRef : undefined} data-achievement-row={`${achievement.appid}-${achievement.name}`}>
       <td>
         <div className="achievement-table__item">
           <AchievementImage
@@ -33,12 +35,14 @@ export const AchievementRow: React.FC<AchievementRowProps> = ({ achievement, sho
             gameName={gameName}
             gray={!achievement.unlocked}
             keyboardDetails
+            timeZone={timeZone}
           />
           <div className="achievement-table__copy">
             <strong>{achievement.displayName}</strong>
             <p>{achievement.description || '—'}</p>
             <div className="achievement-table__meta">
               <GoalButton appid={achievement.appid} achievementName={achievement.name} />
+              <AchievementDetailsButton achievement={achievement} timeZone={timeZone} />
               {gameName && <span className="achievement-table__game">{gameName}</span>}
             </div>
           </div>

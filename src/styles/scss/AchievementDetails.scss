@@ -1,0 +1,43 @@
+.achievement-details .MuiDialog-paper {
+  background: var(--ui-surface);
+  color: var(--ui-fg);
+  border: 1px solid var(--ui-line);
+}
+
+.achievement-details__summary {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+
+  img, svg {
+    display: block;
+    inline-size: 48px;
+    block-size: 48px;
+    border-radius: 8px;
+  }
+
+  p { margin: 4px 0; }
+}
+
+.achievement-details__screenshot {
+  display: block;
+  max-inline-size: 100%;
+  max-block-size: min(52vh, 540px);
+  margin: 12px auto;
+  border-radius: 8px;
+  object-fit: contain;
+}
+
+.achievement-details__actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.achievement-details__list-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}

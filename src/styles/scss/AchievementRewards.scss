@@ -194,10 +194,23 @@
       display: block;
       width: 100%;
       height: 100%;
-      border-radius: inherit;
       background: linear-gradient(90deg, var(--ui-accent), #9dd7ff);
-      transform: scaleX(clamp(0, var(--reward-progress-to), 1));
-      transform-origin: left center;
+      clip-path: inset(0 clamp(0%, 100% - var(--reward-progress-to), 100%) 0 0 round 2px);
+    }
+
+    &[data-direction='1'] span {
+      background: linear-gradient(90deg,
+        var(--ui-accent),
+        #9dd7ff var(--reward-progress-from),
+        #4ade80 var(--reward-progress-from)
+      );
+    }
+
+    &[data-direction='-1'] {
+      background: linear-gradient(90deg,
+        var(--ui-danger, #ff8191) 0 var(--reward-progress-from),
+        var(--ui-line) var(--reward-progress-from)
+      );
     }
   }
 
@@ -399,8 +412,8 @@
 }
 
 @keyframes achievement-reward-progress {
-  from { transform: scaleX(clamp(0, var(--reward-progress-from), 1)); }
-  to { transform: scaleX(clamp(0, var(--reward-progress-to), 1)); }
+  from { clip-path: inset(0 clamp(0%, 100% - var(--reward-progress-from), 100%) 0 0 round 2px); }
+  to { clip-path: inset(0 clamp(0%, 100% - var(--reward-progress-to), 100%) 0 0 round 2px); }
 }
 
 @media (max-width: 670px) {

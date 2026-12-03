@@ -136,17 +136,17 @@ export const AchievementFilterBar: React.FC<AchievementFilterBarProps> = ({
           onSelect={(value) => handleFilterChange(filters, onFilterChange, { selectedValue: value })}
           buttonText="SortBy"
         />
+        <button
+          className="arrows-container"
+          type="button"
+          aria-label={t('SortDirection')}
+          aria-pressed={desc}
+          title={t(desc ? 'GamesSortAscending' : 'GamesSortDescending')}
+          onClick={() => handleFilterChange(filters, onFilterChange, { desc: !desc })}
+        >
+          <SwapVert aria-hidden="true" />
+        </button>
       </div>
-      <button
-        className="arrows-container"
-        type="button"
-        aria-label={t('SortDirection')}
-        aria-pressed={desc}
-        title={t(desc ? 'GamesSortAscending' : 'GamesSortDescending')}
-        onClick={() => handleFilterChange(filters, onFilterChange, { desc: !desc })}
-      >
-        <SwapVert aria-hidden="true" />
-      </button>
     </div>
   );
 };

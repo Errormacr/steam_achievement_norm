@@ -59,9 +59,10 @@ export const Dropdown: React.FC<DropdownProps> = ({ options, selectedValue, onSe
         type="button"
         className="dropdown-button"
         aria-expanded={isOpen}
+        title={t(selectedOption?.label ?? buttonText)}
         onClick={() => setIsOpen(!isOpen)}
       >
-        {t(selectedOption?.label ?? buttonText)}
+        <span>{t(selectedOption?.label ?? buttonText)}</span>
       </button>
       {isOpen && (
         <DropdownList

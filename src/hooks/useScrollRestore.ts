@@ -1,48 +1,42 @@
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect } from 'react';
 
 interface ScrollState {
   scrollY: number;
 }
 
-export function useScrollRestore(key: string) {
+export function useScrollRestore(key: string, ready = true) {
   const storageKey = `scroll:${key}`;
-  const scrollRef = useRef(0);
-  const [shouldRestore, setShouldRestore] = useState(false);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    if (!ready) return;
+
     const saved = sessionStorage.getItem(storageKey);
+    let retry: ReturnType<typeof setTimeout> | undefined;
     if (saved) {
       try {
         const state = JSON.parse(saved) as ScrollState;
-        scrollRef.current = state.scrollY || 0;
-        setShouldRestore(scrollRef.current > 0);
+        if (state.scrollY > 0) {
+          window.scrollTo(0, state.scrollY);
+          const position = window.scrollY;
+          if (position < state.scrollY) {
+            retry = setTimeout(() => {
+              if (window.scrollY === position) window.scrollTo(0, state.scrollY);
+            }, 150);
+          }
+        }
       } catch {
         sessionStorage.removeItem(storageKey);
       }
     }
-  }, [storageKey]);
 
-  useEffect(() => {
     const handleScroll = () => {
       sessionStorage.setItem(storageKey, JSON.stringify({ scrollY: window.scrollY }));
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, [storageKey]);
-
-  useEffect(() => {
-    if (!shouldRestore) return;
-    const y = scrollRef.current;
-    const raf = requestAnimationFrame(() => {
-      scrollTo(0, y);
-      setTimeout(() => {
-        scrollTo(0, y);
-        setShouldRestore(false);
-      }, 150);
-    });
-    return () => cancelAnimationFrame(raf);
-  }, [shouldRestore]);
-
-  return { shouldRestore, setShouldRestore };
+    return () => {
+      clearTimeout(retry);
+      window.removeEventListener('scroll', handleScroll);
+    };
+  }, [ready, storageKey]);
 }

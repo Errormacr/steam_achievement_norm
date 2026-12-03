@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { useDataRevision } from './useDataRevision';
 import i18n from 'i18next';
 import { ApiService } from '../services/api.services';
 import { GameDataRow, Pagination } from '../types';
@@ -24,6 +25,7 @@ export function useGamesData (filters: GamesDataFilters, options?: UseGamesDataO
   const { orderBy, desc, gameName, playtime, selectedCompletionFilterValue, completionBucket } = filters;
   const steamId = localStorage.getItem('steamId');
   const language = i18n.language;
+  const dataRevision = useDataRevision();
 
   const fetchGamesPage = useCallback(async (pageToLoad: number) => {
     const queryParams = new URLSearchParams({
@@ -68,6 +70,7 @@ export function useGamesData (filters: GamesDataFilters, options?: UseGamesDataO
     query: typeof fetchGamesPage;
     page: number;
     retryCount: number;
+    dataRevision: number;
     error: boolean;
     games: GameDataRow[];
     hasMore: boolean;
@@ -78,10 +81,11 @@ export function useGamesData (filters: GamesDataFilters, options?: UseGamesDataO
     page: number;
     games: GameDataRow[];
     count: number;
+    dataRevision: number;
   }>();
   const page = request.query === fetchGamesPage ? request.page : 1;
   const currentResult = result?.query === fetchGamesPage ? result : undefined;
-  const isSettled = currentResult?.page === page && currentResult.retryCount === retryCount;
+  const isSettled = currentResult?.page === page && currentResult.retryCount === retryCount && currentResult.dataRevision === dataRevision;
   const isLoading = Boolean(steamId) && !isSettled;
   const hasError = Boolean(isSettled && currentResult?.error);
   const hasMore = Boolean(isSettled && !hasError && currentResult?.hasMore);
@@ -93,17 +97,18 @@ export function useGamesData (filters: GamesDataFilters, options?: UseGamesDataO
     const previous = loadedPagesRef.current?.query === fetchGamesPage
       ? loadedPagesRef.current
       : undefined;
-    const firstPage = (previous?.page ?? 0) + 1;
+    const reusable = previous?.dataRevision === dataRevision ? previous : undefined;
+    const firstPage = (reusable?.page ?? 0) + 1;
     const pagesToLoad = Array.from({ length: page - firstPage + 1 }, (_, index) => firstPage + index);
-    const requestResult = { query: fetchGamesPage, page, retryCount };
+    const requestResult = { query: fetchGamesPage, page, retryCount, dataRevision };
 
     Promise.all(pagesToLoad.map(fetchGamesPage)).then((loadedPages) => {
       if (ignore) return;
 
-      const games = [...(previous?.games ?? []), ...loadedPages.flatMap(({ rows }) => rows)];
+      const games = [...(reusable?.games ?? []), ...loadedPages.flatMap(({ rows }) => rows)];
       const lastPage = loadedPages.at(-1);
       const count = lastPage?.count ?? previous?.count ?? games.length;
-      loadedPagesRef.current = { query: fetchGamesPage, page, games, count };
+      loadedPagesRef.current = { query: fetchGamesPage, page, games, count, dataRevision };
       setResult({
         ...requestResult,
         games,
@@ -124,7 +129,7 @@ export function useGamesData (filters: GamesDataFilters, options?: UseGamesDataO
     });
 
     return () => { ignore = true; };
-  }, [fetchGamesPage, page, retryCount, steamId]);
+  }, [dataRevision, fetchGamesPage, page, retryCount, steamId]);
 
   const loadMore = useCallback(() => {
     if (hasMore) {

@@ -13,3 +13,69 @@
 
 .game-page .game-header.MuiCard-root { margin-bottom: 4px; }
 .game-page > .achievement-goal-button.MuiButton-root { margin-bottom: 8px; }
+
+.game-page__views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 16px;
+
+  .MuiButton-root[aria-pressed="true"] {
+    border: 1px solid var(--ui-accent);
+    color: var(--ui-accent);
+  }
+}
+
+.game-milestones {
+  background: var(--ui-raised);
+  border: 1px solid var(--ui-line);
+  border-radius: 12px;
+  padding: 16px;
+
+  &__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+
+    h2 { margin: 0; }
+  }
+
+  &__timeline {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    gap: 12px;
+    list-style: none;
+    padding: 0;
+
+    li {
+      display: grid;
+      align-content: start;
+      gap: 6px;
+      border: 1px solid var(--ui-line);
+      border-top: 2px solid var(--ui-accent);
+      border-radius: 8px;
+      padding: 12px;
+    }
+
+    h3 { margin: 0; }
+  }
+
+  &__choice.MuiAutocomplete-option {
+    gap: 12px;
+    align-items: flex-start;
+    padding-block: 8px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+
+    .achievement-hover {
+      flex: 0 0 40px;
+      height: 40px;
+
+      > img, > svg { display: block; width: 100%; height: 100%; object-fit: contain; }
+    }
+
+    small { display: block; margin-top: 2px; color: var(--ui-muted); }
+  }
+}

@@ -24,6 +24,8 @@ interface RequestOptions {
   data?: unknown;
   method: HttpMethod;
   signal?: AbortSignal;
+  cache?: boolean;
+  quiet?: boolean;
 }
 
 /**
@@ -82,7 +84,7 @@ function storeCache(key: string, data: unknown) {
 }
 
 async function request<T> (endpoint: string, options: RequestOptions): Promise<T> {
-  const { data, method, signal } = options;
+  const { data, method, signal, cache = true } = options;
   const cacheKey = `${method}:${endpoint}`;
 
   try {
@@ -104,16 +106,16 @@ async function request<T> (endpoint: string, options: RequestOptions): Promise<T
       logger.error(`API request failed: ${response.status} ${response.statusText}`, body);
       // Surface the server error once and let it propagate untouched; falling
       // back to cache here would mask a real failure as stale-but-valid data.
-      toast.error(message);
+      if (!options.quiet) toast.error(message);
       throw new ApiError(message, response.status);
     }
 
     const result = await parseSuccessResponse<T>(response);
     signal?.throwIfAborted();
 
-    if (method === 'GET') {
+    if (method === 'GET' && cache) {
       storeCache(cacheKey, result);
-    } else {
+    } else if (method !== 'GET') {
       invalidateCache(endpoint);
     }
 
@@ -124,15 +126,15 @@ async function request<T> (endpoint: string, options: RequestOptions): Promise<T
     }
 
     // Genuine transport failure (server down, DNS, abort).
-    const cached = method === 'GET' ? readCache<T>(cacheKey) : undefined;
+    const cached = method === 'GET' && cache ? readCache<T>(cacheKey) : undefined;
     if (cached !== undefined) {
       logger.warn(`API ${method} ${endpoint} failed, returning cached data`);
-      toast.info('Показаны кэшированные данные (ошибка сети)');
+      if (!options.quiet) toast.info('Показаны кэшированные данные (ошибка сети)');
       return cached;
     }
 
     logger.error(`Network error during ${method} request to ${endpoint}`, error);
-    toast.error('Ошибка соединения с сервером. Попробуйте позже.');
+    if (!options.quiet) toast.error('Ошибка соединения с сервером. Попробуйте позже.');
     throw error;
   }
 }
@@ -145,16 +147,16 @@ export class ApiService {
     });
   }
 
-  static async get<T> (endpoint: string, signal?: AbortSignal): Promise<T> {
-    return await request<T>(endpoint, { method: 'GET', signal });
+  static async get<T> (endpoint: string, signal?: AbortSignal, cache = true, quiet = false): Promise<T> {
+    return await request<T>(endpoint, { method: 'GET', signal, cache, quiet });
   }
 
   static async post<T> (endpoint: string, data: unknown): Promise<T> {
     return await request<T>(endpoint, { method: 'POST', data });
   }
 
-  static async put<T> (endpoint: string, data: unknown = {}): Promise<T> {
-    return await request<T>(endpoint, { method: 'PUT', data });
+  static async put<T> (endpoint: string, data: unknown = {}, options?: Pick<RequestOptions, 'signal' | 'quiet'>): Promise<T> {
+    return await request<T>(endpoint, { method: 'PUT', data, ...options });
   }
 
   static async delete<T> (endpoint: string): Promise<T> {

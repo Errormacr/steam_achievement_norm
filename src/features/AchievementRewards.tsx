@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { Button, Dialog, DialogActions, DialogContent, DialogTitle, useMediaQuery } from '@mui/material';
+import { Button, Dialog, DialogActions, DialogContent, DialogTitle, Tooltip, useMediaQuery } from '@mui/material';
 import { EmojiEventsOutlined, LockOpenOutlined, LockOutlined } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
@@ -42,29 +42,35 @@ function RewardIcon ({ icon, legendary }: Readonly<{ icon: string | null; legend
   );
 }
 
-function RewardTile ({ achievement, appid, batchId, delay, rarityPercent, onFollow }: Readonly<{
+function RewardTile ({ achievement, appid, gameName, batchId, delay, rarityPercent, onFollow }: Readonly<{
   achievement: Achievement;
   appid: number;
+  gameName: string;
   batchId: string;
   delay: number;
   rarityPercent: string;
   onFollow: React.MouseEventHandler<HTMLAnchorElement>;
 }>) {
+  const { t } = useTranslation();
   const rarity = getAchievementRarity(achievement.percent);
   const query = new URLSearchParams({ achievement: achievement.name });
   const style = { '--reward-delay': `${delay}ms` } as React.CSSProperties;
+  const details = [gameName, achievement.displayName, achievement.description,
+    t('profileAchievementRarity', { rarity: rarityPercent })].filter(Boolean).join('\n');
 
   return (
     <li className="achievement-rewards__tile" data-rarity={rarity} style={style}>
-      <Link to={`/GamePage/${appid}/main?${query}`} replace={false} state={{ achievementRewardBatchId: batchId }}
-        className="achievement-rewards__reward-link" onClick={onFollow}>
-        <RewardIcon icon={achievement.icon} legendary={rarity === 'rare1'} />
-        <span className="achievement-rewards__reward-copy">
-          <strong>{achievement.displayName}</strong>
-          {achievement.description && <span>{achievement.description}</span>}
-        </span>
-        <span className="achievement-rewards__rarity">{rarityPercent}</span>
-      </Link>
+      <Tooltip title={details} describeChild slotProps={{ tooltip: { sx: { whiteSpace: 'pre-line' } } }}>
+        <Link to={`/GamePage/${appid}/main?${query}`} replace={false} state={{ achievementRewardBatchId: batchId }}
+          className="achievement-rewards__reward-link" onClick={onFollow}>
+          <RewardIcon icon={achievement.icon} legendary={rarity === 'rare1'} />
+          <span className="achievement-rewards__reward-copy">
+            <strong>{achievement.displayName}</strong>
+            {achievement.description && <span>{achievement.description}</span>}
+          </span>
+          <span className="achievement-rewards__rarity">{rarityPercent}</span>
+        </Link>
+      </Tooltip>
     </li>
   );
 }
@@ -77,8 +83,8 @@ function RewardProgress ({ label, previous, current, delay, format }: Readonly<{
   format: (value: number) => string;
 }>) {
   const style = {
-    '--reward-progress-from': previous / 100,
-    '--reward-progress-to': current / 100,
+    '--reward-progress-from': `${previous}%`,
+    '--reward-progress-to': `${current}%`,
     '--reward-progress-delay': `${delay}ms`
   } as React.CSSProperties;
   const previousLabel = format(previous);
@@ -86,7 +92,8 @@ function RewardProgress ({ label, previous, current, delay, format }: Readonly<{
 
   return (
     <div className="achievement-rewards__progress" style={style}>
-      <div className="achievement-rewards__progress-track" role="progressbar" aria-label={label} aria-valuenow={current}>
+      <div className="achievement-rewards__progress-track" data-direction={Math.sign(current - previous)}
+        role="progressbar" aria-label={label} aria-valuenow={current}>
         <span />
       </div>
       <div className="achievement-rewards__progress-value">
@@ -111,10 +118,18 @@ export default function AchievementRewards ({ batchId, rewards, accountProgress,
   const showLock = phase === 'locked' || phase === 'opening';
   const animate = phase === 'revealing' && !reducedMotion;
   const locale = i18n.language === 'russian' ? 'ru' : 'en';
-  const percentage = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+  const percentage = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
   const formatPercent = (value: number) => `${percentage.format(value)}%`;
   const accountPercentage = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
   const delta = new Intl.NumberFormat(locale, { maximumFractionDigits: 2, signDisplay: 'exceptZero' });
+  const formatAccountChange = (change: number) => {
+    if (change !== 0 && Math.abs(change) < 0.01) {
+      return t(change > 0 ? 'achievementRewardsSmallGain' : 'achievementRewardsSmallLoss', {
+        limit: accountPercentage.format(0.01)
+      });
+    }
+    return t('achievementRewardsAccountChange', { change: delta.format(change) });
+  };
   const attachContent = useCallback((element: HTMLDivElement | null) => {
     content.current = element;
     if (element && restoredScrollTop !== undefined) element.scrollTop = restoredScrollTop;
@@ -187,7 +202,7 @@ export default function AchievementRewards ({ batchId, rewards, accountProgress,
           <div className="achievement-rewards__account-heading">
             <span>{t('achievementRewardsAccountProgress')}</span>
             <strong data-direction={Math.sign(accountProgress.change)}>
-              {t('achievementRewardsAccountChange', { change: delta.format(accountProgress.change) })}
+              {formatAccountChange(accountProgress.change)}
             </strong>
           </div>
           <RewardProgress label={t('achievementRewardsAccountProgress')} previous={accountProgress.oldPercent}
@@ -227,7 +242,7 @@ export default function AchievementRewards ({ batchId, rewards, accountProgress,
               </header>
               <ul className="achievement-rewards__tiles">
                 {game.achievements.map((achievement, index) => (
-                  <RewardTile key={achievement.name} achievement={achievement} appid={game.appid} batchId={batchId}
+                  <RewardTile key={achievement.name} achievement={achievement} appid={game.appid} gameName={game.gameName} batchId={batchId}
                     delay={FIRST_REVEAL_DELAY + (startIndex + index) * stagger}
                     rarityPercent={formatPercent(achievement.percent)} onFollow={followRewardLink} />
                 ))}

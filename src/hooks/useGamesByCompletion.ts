@@ -1,3 +1,4 @@
+import { useDataRevision } from './useDataRevision';
 import { useEffect, useState } from 'react';
 import { ApiService } from '../services/api.services';
 import { logger } from '../utils/logger';
@@ -10,6 +11,7 @@ interface GamesByCompletion {
 export const useGamesByCompletion = () => {
   const [data, setData] = useState<GamesByCompletion[]>([]);
 
+  const dataRevision = useDataRevision();
   useEffect(() => {
     let isMounted = true;
     const steamId = localStorage.getItem('steamId');
@@ -29,7 +31,7 @@ export const useGamesByCompletion = () => {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [dataRevision]);
 
   return data;
 };
